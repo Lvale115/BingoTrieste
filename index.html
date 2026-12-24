@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bingo Trieste v11 (DS &lt;500m) — Google Maps Explorer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+    }
+    /* Explicit height required for Google Maps container (CF2) */
+    #map {
+      width: 100%;
+      height: 100%;
+      min-height: 540px;
+    }
+    .bingo-mini-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.35rem;
+    }
+    .pin-badge {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      font-weight: 800;
+      font-size: 12px;
+      color: #ffffff;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+      position: relative;
+      user-select: none;
+    }
+    .pin-badge:hover {
+      transform: scale(1.12);
+    }
+    .pin-badge-2x {
+      box-shadow: 0 0 0 3px #9333ea, 0 3px 10px rgba(15, 23, 42, 0.35);
+    }
+    .pin-badge-start {
+      background: #111827;
+      color: #fde68a;
+      border: 3px solid #f59e0b;
+      font-size: 15px;
+    }
+    .pin-order-pill {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 flex flex-col min-h-screen">
+
+  <!-- Top Header -->
+  <header class="bg-slate-900 text-white px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 shadow">
+    <div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="px-2 py-0.5 rounded-full bg-emerald-400 text-slate-900 text-xs font-extrabold uppercase">Edizione DS • Tutte &lt; 500 m (v11)</span>
+        <span class="text-xs text-slate-300">1h15 • Via 20/15/10/5 • Prova +10 (2×=+20) • Cinquina +30 • Ogni 3=+10 • Giuria -5..+5</span>
+      </div>
+      <h1 class="text-lg sm:text-xl font-extrabold tracking-tight mt-0.5">Bingo Trieste — Mappa Compatta Sud+Centro (&lt; 500 m)</h1>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 text-xs font-bold text-emerald-300 border border-slate-700 cursor-pointer">
+        <input id="chk-500m" type="checkbox" checked class="accent-emerald-500" />
+        <span>Cerchio 500 m</span>
+      </label>
+      <div class="inline-flex rounded-xl bg-slate-800 p-1 gap-1">
+        <button id="btn-v11" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Nuova v11 (Sud+Centro)</button>
+        <button id="btn-v10" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">Prec. v10b</button>
+      </div>
+      <button id="btn-change-key" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-200 border border-slate-700">
+        API Key
+      </button>
+    </div>
+  </header>
+
+  <!-- API Key Setup Modal (Never hardcode keys) -->
+  <div id="key-modal" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl space-y-4">
+      <div>
+        <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">Zero-Cost Prototyping</span>
+        <h2 class="text-lg font-extrabold text-slate-900 mt-1">Inserisci la tua Google Maps API Key</h2>
+        <p class="text-xs text-slate-600 mt-1">
+          Tutte le 25 tappe vengono posizionate live tramite <strong>Places API (New)</strong> (zero coordinate hardcodate). La chiave resta solo nel <code class="bg-slate-100 px-1 rounded">sessionStorage</code> di questa scheda.
+        </p>
+      </div>
+
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-700 space-y-1.5">
+        <div class="font-bold text-slate-900">Maps Demo Key gratuita (~30 secondi, senza carta):</div>
+        <ol class="list-decimal pl-4 space-y-1">
+          <li>Apri <a href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener" class="text-indigo-600 font-semibold underline">mapsplatform.google.com/maps-demo-key</a></li>
+          <li>Accedi con un account Google e accetta i Termini del Demo Project.</li>
+          <li>Genera la chiave, copiala e incollala qui sotto.</li>
+        </ol>
+      </div>
+
+      <div class="space-y-2">
+        <label for="input-api-key" class="block text-xs font-bold text-slate-700">GOOGLE_MAPS_API_KEY</label>
+        <input id="input-api-key" type="password" placeholder="AIza..." autocomplete="off"
+          class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        <p id="key-error" class="hidden text-xs text-rose-600 font-semibold"></p>
+      </div>
+
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <span class="text-[11px] text-slate-500">Include Maps JS API, Places API (New) &amp; Routes API.</span>
+        <button id="btn-load-map" type="button"
+          class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition shrink-0">
+          Carica Mappa v11
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Resolution Status Banner -->
+  <div id="resolve-banner" class="hidden bg-emerald-50 border-b border-emerald-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-950">
+    <span id="resolve-text" class="font-semibold"></span>
+    <span id="spatial-summary" class="font-mono text-emerald-900"></span>
+  </div>
+
+  <!-- Main Split Layout -->
+  <main class="flex-1 grid grid-cols-1 xl:grid-cols-12 min-h-0">
+
+    <!-- Map Canvas -->
+    <section class="xl:col-span-8 relative flex flex-col border-b xl:border-b-0 xl:border-r border-slate-200">
+      <div id="map" class="flex-1"></div>
+
+      <!-- Zone Legend -->
+      <div id="zone-legend" class="bg-white/95 backdrop-blur border-t border-slate-200 px-3 py-2 flex flex-wrap items-center gap-2 text-xs"></div>
+    </section>
+
+    <!-- Right Control Sidebar -->
+    <aside class="xl:col-span-4 bg-white overflow-y-auto p-4 space-y-4">
+
+      <!-- 12 Cinquine Controls -->
+      <section class="space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">12 Cinquine (Budget 1h 15m)</h2>
+            <p class="text-xs text-slate-500">~60–62 min netti. Clicca 1 o 2 cinquine per distanze e punti DS.</p>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold bg-slate-100 px-2.5 py-1.5 rounded-lg cursor-pointer">
+            <input id="chk-combo" type="checkbox" class="accent-indigo-600" />
+            <span>Combo 2 Cinquine</span>
+          </label>
+        </div>
+
+        <div id="line-buttons" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5"></div>
+
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <button id="btn-compute-real-walk" type="button"
+            class="flex-1 px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 text-white text-xs font-bold transition">
+            Calcola Percorso Pedonale Reale
+          </button>
+          <button id="btn-clear-route" type="button"
+            class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+            Pulisci
+          </button>
+        </div>
+
+        <div id="route-status" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
+
+        <!-- Line Metrics Card -->
+        <div id="line-metrics" class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs"></div>
+      </section>
+
+      <!-- Synced 5x5 Grid -->
+      <section class="space-y-2 pt-2 border-t border-slate-200">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">Griglia 5×5 Pan-Diagonale (12/12)</h2>
+          <span id="mult-summary" class="text-xs font-bold text-purple-700"></span>
+        </div>
+        <div id="mini-board" class="bingo-mini-grid"></div>
+      </section>
+
+      <!-- Selected Stop Detail, 2x Toggle & Re-Search -->
+      <section id="stop-detail" class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2 text-xs"></section>
+
+      <!-- Compliance & Terms Footer -->
+      <footer class="pt-2 border-t border-slate-200 text-[11px] text-slate-500 space-y-1">
+        <p>
+          Powered by Google Maps Platform (Maps JavaScript API, Places API New &amp; Routes API). Subject to the
+          <a href="https://maps.google.com/help/terms_maps/?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener" class="underline">Google Maps End User Terms</a>
+          and <a href="https://cloud.google.com/maps-platform/terms?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener" class="underline">GMP Terms of Service</a>.
+        </p>
+      </footer>
+    </aside>
+  </main>
+
+  <script>
+    const ATTRIBUTION_ID = 'gmp_git_agentskills_v1';
+    const R_EARTH = 6371000.0;
+    const TRIESTE_BIAS = { south: 45.642, west: 13.758, north: 45.658, east: 13.782 };
+
+    const ZONE_COLORS = {
+      A: '#2563eb',
+      B: '#7c3aed',
+      C: '#dc2626',
+      D: '#059669',
+      E: '#d97706',
+      START: '#111827'
+    };
+
+    const BINGO_LINES = [
+      { id: 'R1', label: 'R1', indices: [0, 1, 2, 3, 4] },
+      { id: 'R2', label: 'R2', indices: [5, 6, 7, 8, 9] },
+      { id: 'R3', label: 'R3', indices: [10, 11, 12, 13, 14] },
+      { id: 'R4', label: 'R4', indices: [15, 16, 17, 18, 19] },
+      { id: 'R5', label: 'R5', indices: [20, 21, 22, 23, 24] },
+      { id: 'C1', label: 'C1', indices: [0, 5, 10, 15, 20] },
+      { id: 'C2', label: 'C2', indices: [1, 6, 11, 16, 21] },
+      { id: 'C3', label: 'C3', indices: [2, 7, 12, 17, 22] },
+      { id: 'C4', label: 'C4', indices: [3, 8, 13, 18, 23] },
+      { id: 'C5', label: 'C5', indices: [4, 9, 14, 19, 24] },
+      { id: 'D1', label: 'D1 ↘', indices: [0, 6, 12, 18, 24] },
+      { id: 'D2', label: 'D2 ↙', indices: [4, 8, 12, 16, 20] }
+    ];
+
+    // ZERO hardcoded lat/lng! Every stop is resolved dynamically from Google Places API (New).
+    const DATASETS = {
+      v11: {
+        name: 'Nuova Mappa DS v11 (< 500 m)',
+        cellPoints: 10,
+        linePoints: 30,
+        every3Bonus: 10,
+        netBudgetMin: 62,
+        zones: {
+          A: 'Rive Sud & Cavana Bassa',
+          B: 'Borgo Teresiano & Canale',
+          C: 'Città Vecchia & Colle Basso',
+          D: 'Corso Italia & Area Ebraica',
+          E: 'Cuore Storico & Rive'
+        },
+        cells: [
+          // Row 1: A, E, B, C, D
+          { id: 1, r: 1, c: 1, z: 'A', m: 1, uphill: false, elev: 'Pianeggiante (Mare)', name: 'Stazione Marittima (Molo Bersaglieri)', short: 'Staz. Marittima', query: 'Stazione Marittima, Molo dei Bersaglieri, Trieste, Italia' },
+          { id: 2, r: 1, c: 2, z: 'E', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Teatro Lirico Giuseppe Verdi', short: 'Teatro Verdi', query: 'Teatro Lirico Giuseppe Verdi, Trieste, Italia' },
+          { id: 3, r: 1, c: 3, z: 'B', m: 1, uphill: false, elev: 'Pianeggiante (Canale)', name: 'Palazzo Carciotti', short: 'Carciotti', query: 'Palazzo Carciotti, Riva Tre Novembre, Trieste, Italia' },
+          { id: 4, r: 1, c: 4, z: 'C', m: 2, uphill: true, elev: 'Salita leggera (bordo SE)', name: 'Tor Cucherna', short: 'Tor Cucherna', query: 'Tor Cucherna, Trieste, Italia' },
+          { id: 5, r: 1, c: 5, z: 'D', m: 2, uphill: false, elev: 'Pianeggiante (bordo E)', name: 'Statua di Umberto Saba', short: 'Statua Saba', query: 'Statua di Umberto Saba, Via Dante Alighieri, Trieste, Italia' },
+
+          // Row 2: B, C, D, A, E
+          { id: 6, r: 2, c: 1, z: 'B', m: 1, uphill: false, elev: 'Pianeggiante (Canale)', name: 'Palazzo Gopcevich', short: 'Gopcevich', query: 'Palazzo Gopcevich, Via Gioacchino Rossini, Trieste, Italia' },
+          { id: 7, r: 2, c: 2, z: 'C', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Arco di Riccardo', short: 'Arco Riccardo', query: 'Arco di Riccardo, Trieste, Italia' },
+          { id: 8, r: 2, c: 3, z: 'D', m: 1, uphill: false, elev: 'Leggera pendenza', name: 'Museo Comunità Ebraica (Via del Monte)', short: 'Via del Monte', query: 'Museo della Comunità Ebraica Carlo e Vera Wagner, Via del Monte, Trieste, Italia' },
+          { id: 9, r: 2, c: 4, z: 'A', m: 2, uphill: false, elev: 'Pianeggiante (bordo SW)', name: 'Acquario Marino (Molo Pescheria)', short: 'Acquario', query: 'Acquario Marino di Trieste, Riva Nazario Sauro, Trieste, Italia' },
+          { id: 10, r: 2, c: 5, z: 'E', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Chiesa San Nicolò dei Greci', short: 'San Nicolò', query: 'Chiesa Greco Ortodossa di San Nicolò, Trieste, Italia' },
+
+          // Row 3: D, A, START, B, C
+          { id: 11, r: 3, c: 1, z: 'D', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Largo Riborgo (Corso Italia)', short: 'Largo Riborgo', query: 'Largo Riborgo, Trieste, Italia' },
+          { id: 12, r: 3, c: 2, z: 'A', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Museo Revoltella (Via Diaz)', short: 'Revoltella', query: 'Museo Revoltella, Via Armando Diaz, Trieste, Italia' },
+          { id: 13, r: 3, c: 3, z: 'START', m: 1, uphill: false, isStart: true, elev: 'Partenza (20/15/10/5 pt)', name: "Piazza Unità d'Italia", short: 'P.zza Unità ★', query: "Fontana dei Quattro Continenti, Piazza Unità d'Italia, Trieste, Italia" },
+          { id: 14, r: 3, c: 4, z: 'B', m: 2, uphill: false, elev: 'Pianeggiante (bordo NE)', name: 'Piazza della Repubblica (Palazzo RAS)', short: 'P.zza Repubblica', query: 'Piazza della Repubblica, Trieste, Italia' },
+          { id: 15, r: 3, c: 5, z: 'C', m: 1, uphill: false, elev: 'Città Vecchia (Nuova!)', name: 'Basilica di San Silvestro', short: 'San Silvestro', query: 'Basilica di San Silvestro, Trieste, Italia' },
+
+          // Row 4: E, B, C, D, A
+          { id: 16, r: 4, c: 1, z: 'E', m: 1, uphill: false, elev: 'Galleria coperta', name: 'Galleria Tergesteo', short: 'Tergesteo', query: 'Galleria Tergesteo, Trieste, Italia' },
+          { id: 17, r: 4, c: 2, z: 'B', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Tempio di San Spiridione', short: 'S. Spiridione', query: 'Tempio Serbo Ortodosso della Santissima Trinità e di San Spiridione, Trieste, Italia' },
+          { id: 18, r: 4, c: 3, z: 'C', m: 1, uphill: false, elev: 'Scalinata Città Vecchia', name: 'Chiesa di Santa Maria Maggiore', short: 'S.M. Maggiore', query: 'Chiesa di Santa Maria Maggiore, Trieste, Italia' },
+          { id: 19, r: 4, c: 4, z: 'D', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Teatro Romano', short: 'Teatro Romano', query: 'Teatro Romano di Trieste, Italia' },
+          { id: 20, r: 4, c: 5, z: 'A', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Piazza Attilio Hortis (Biblioteca)', short: 'P.zza Hortis', query: 'Piazza Attilio Hortis, Trieste, Italia' },
+
+          // Row 5: C, D, A, E, B
+          { id: 21, r: 5, c: 1, z: 'C', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Piazza Cavana', short: 'P.zza Cavana', query: 'Piazza Cavana, Trieste, Italia' },
+          { id: 22, r: 5, c: 2, z: 'D', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Piazza della Borsa', short: 'P.zza Borsa', query: 'Piazza della Borsa, Trieste, Italia' },
+          { id: 23, r: 5, c: 3, z: 'A', m: 1, uphill: false, elev: 'Cavana Sud (Nuova!)', name: 'Chiesa della Beata Vergine del Soccorso', short: 'S. Ant. Vecchio', query: 'Chiesa della Beata Vergine del Soccorso, Piazzetta Santa Lucia, Trieste, Italia' },
+          { id: 24, r: 5, c: 4, z: 'E', m: 1, uphill: false, elev: 'Inizio Molo / Rive', name: 'Inizio Molo Audace — Scala Reale', short: 'Inizio Molo', query: "Scala Reale, Riva Caduti per l'Italianità di Trieste, Trieste, Italia" },
+          { id: 25, r: 5, c: 5, z: 'B', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Ponte Rosso (Statua di James Joyce)', short: 'Ponte Rosso', query: 'Statua di James Joyce, Ponte Rosso, Trieste, Italia' }
+        ]
+      },
+
+      v10: {
+        name: 'Precedente v10b',
+        cellPoints: 10,
+        linePoints: 30,
+        every3Bonus: 10,
+        netBudgetMin: 62,
+        zones: {
+          A: 'Cavana & Rive Sud',
+          B: 'Borgo Teresiano & Canale',
+          C: 'Città Vecchia & San Giusto',
+          D: 'Corso Italia, Borsa & Saba',
+          E: 'Rive, Verdi & Tergesteo'
+        },
+        cells: [
+          { id: 1, r: 1, c: 1, z: 'A', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Stazione Marittima', short: 'Staz. Marittima', query: 'Stazione Marittima, Molo dei Bersaglieri, Trieste, Italia' },
+          { id: 2, r: 1, c: 2, z: 'E', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Teatro Verdi', short: 'Teatro Verdi', query: 'Teatro Lirico Giuseppe Verdi, Trieste, Italia' },
+          { id: 3, r: 1, c: 3, z: 'B', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Palazzo Carciotti', short: 'Carciotti', query: 'Palazzo Carciotti, Riva Tre Novembre, Trieste, Italia' },
+          { id: 4, r: 1, c: 4, z: 'C', m: 1, uphill: false, elev: 'Salita leggera', name: 'Tor Cucherna', short: 'Tor Cucherna', query: 'Tor Cucherna, Trieste, Italia' },
+          { id: 5, r: 1, c: 5, z: 'D', m: 2, uphill: false, elev: 'Pianeggiante', name: 'Statua di Umberto Saba', short: 'Statua Saba', query: 'Statua di Umberto Saba, Via Dante Alighieri, Trieste, Italia' },
+          { id: 6, r: 2, c: 1, z: 'B', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Palazzo Gopcevich', short: 'Gopcevich', query: 'Palazzo Gopcevich, Via Gioacchino Rossini, Trieste, Italia' },
+          { id: 7, r: 2, c: 2, z: 'C', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Teatro Romano', short: 'Teatro Romano', query: 'Teatro Romano di Trieste, Italia' },
+          { id: 8, r: 2, c: 3, z: 'D', m: 1, uphill: false, elev: 'Leggera pendenza', name: 'Via del Monte (Museo Ebraico)', short: 'Via del Monte', query: 'Museo della Comunità Ebraica Carlo e Vera Wagner, Via del Monte, Trieste, Italia' },
+          { id: 9, r: 2, c: 4, z: 'A', m: 2, uphill: false, elev: 'Pianeggiante', name: 'Acquario Marino', short: 'Acquario', query: 'Acquario Marino di Trieste, Riva Nazario Sauro, Trieste, Italia' },
+          { id: 10, r: 2, c: 5, z: 'E', m: 1, uphill: false, elev: 'Pianeggiante', name: 'San Nicolò dei Greci', short: 'San Nicolò', query: 'Chiesa Greco Ortodossa di San Nicolò, Trieste, Italia' },
+          { id: 11, r: 3, c: 1, z: 'D', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Piazza della Repubblica', short: 'P.zza Repubblica', query: 'Piazza della Repubblica, Trieste, Italia' },
+          { id: 12, r: 3, c: 2, z: 'A', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Museo Revoltella', short: 'Revoltella', query: 'Museo Revoltella, Via Armando Diaz, Trieste, Italia' },
+          { id: 13, r: 3, c: 3, z: 'START', m: 1, uphill: false, isStart: true, elev: 'Partenza', name: "Piazza Unità d'Italia", short: 'P.zza Unità ★', query: "Fontana dei Quattro Continenti, Piazza Unità d'Italia, Trieste, Italia" },
+          { id: 14, r: 3, c: 4, z: 'B', m: 2, uphill: false, elev: 'Pianeggiante', name: "Chiesa di Sant'Antonio Nuovo", short: 'S. Antonio', query: "Piazza Sant'Antonio Nuovo, Trieste, Italia" },
+          { id: 15, r: 3, c: 5, z: 'C', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Arco di Riccardo', short: 'Arco Riccardo', query: 'Arco di Riccardo, Trieste, Italia' },
+          { id: 16, r: 4, c: 1, z: 'E', m: 1, uphill: false, elev: 'Galleria coperta', name: 'Galleria Tergesteo', short: 'Tergesteo', query: 'Galleria Tergesteo, Trieste, Italia' },
+          { id: 17, r: 4, c: 2, z: 'B', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Tempio San Spiridione', short: 'S. Spiridione', query: 'Tempio Serbo Ortodosso della Santissima Trinità e di San Spiridione, Trieste, Italia' },
+          { id: 18, r: 4, c: 3, z: 'C', m: 1, uphill: false, elev: 'Scalinata', name: 'Santa Maria Maggiore', short: 'S.M. Maggiore', query: 'Chiesa di Santa Maria Maggiore, Trieste, Italia' },
+          { id: 19, r: 4, c: 4, z: 'D', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Largo Riborgo', short: 'Largo Riborgo', query: 'Largo Riborgo, Trieste, Italia' },
+          { id: 20, r: 4, c: 5, z: 'A', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Piazza Attilio Hortis', short: 'P.zza Hortis', query: 'Piazza Attilio Hortis, Trieste, Italia' },
+          { id: 21, r: 5, c: 1, z: 'C', m: 2, uphill: true, elev: 'Salita sul Colle', name: 'Cattedrale di San Giusto', short: 'San Giusto', query: 'Cattedrale di San Giusto Martire, Trieste, Italia' },
+          { id: 22, r: 5, c: 2, z: 'D', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Piazza della Borsa', short: 'P.zza Borsa', query: 'Piazza della Borsa, Trieste, Italia' },
+          { id: 23, r: 5, c: 3, z: 'A', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Piazza Cavana', short: 'P.zza Cavana', query: 'Piazza Cavana, Trieste, Italia' },
+          { id: 24, r: 5, c: 4, z: 'E', m: 1, uphill: false, elev: 'Inizio Molo', name: 'Inizio Molo Audace — Scala Reale', short: 'Inizio Molo', query: "Scala Reale, Riva Caduti per l'Italianità di Trieste, Trieste, Italia" },
+          { id: 25, r: 5, c: 5, z: 'B', m: 1, uphill: false, elev: 'Pianeggiante', name: 'Ponte Rosso (Joyce)', short: 'Ponte Rosso', query: 'Statua di James Joyce, Ponte Rosso, Trieste, Italia' }
+        ]
+      }
+    };
+
+    const state = {
+      datasetKey: 'v11',
+      selectedLines: ['R3'],
+      comboMode: false,
+      selectedCellId: 15,
+      show500mCircle: true,
+      realRouteResult: null,
+      lastRouteErrorKey: null,
+      resolving: false,
+      placesFatalError: null
+    };
+
+    const placeCache = (() => {
+      try {
+        return JSON.parse(sessionStorage.getItem('trieste_places_session_v11') || '{}');
+      } catch {
+        return {};
+      }
+    })();
+
+    function savePlaceCache() {
+      try {
+        sessionStorage.setItem('trieste_places_session_v11', JSON.stringify(placeCache));
+      } catch {}
+    }
+
+    let map = null;
+    let infoWindow = null;
+    let AdvancedMarkerElementCtor = null;
+    let PolylineCtor = null;
+    let CircleCtor = null;
+    let RouteCtor = null;
+    let PlaceCtor = null;
+    let LatLngBoundsCtor = null;
+    let activeMarkers = [];
+    let activePolylines = [];
+    let radiusCircle = null;
+    let gmapsLoaded = false;
+
+    function haversineMeters(a, b) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const s1 = Math.sin(dLat / 2);
+      const s2 = Math.sin(dLng / 2);
+      const h = s1 * s1 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * s2 * s2;
+      return 2 * R_EARTH * Math.asin(Math.sqrt(h));
+    }
+
+    function getResolvedPos(cell) {
+      return placeCache[cell.query] || null;
+    }
+
+    function solveExactTSP(startCell, stopCells) {
+      const startPos = getResolvedPos(startCell);
+      const ready = stopCells.filter((c) => getResolvedPos(c) !== null);
+      if (!startPos || ready.length === 0) return { order: [], distance: 0 };
+
+      const n = ready.length;
+      const pts = ready.map((c) => getResolvedPos(c));
+      if (n === 1) return { order: [ready[0]], distance: 2 * haversineMeters(startPos, pts[0]) };
+
+      const d0 = pts.map((p) => haversineMeters(startPos, p));
+      const d = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => haversineMeters(pts[i], pts[j])));
+      const size = 1 << n;
+      const dp = Array.from({ length: size }, () => new Float64Array(n).fill(Infinity));
+      const parent = Array.from({ length: size }, () => new Int16Array(n).fill(-1));
+      for (let i = 0; i < n; i++) dp[1 << i][i] = d0[i];
+
+      for (let mask = 1; mask < size; mask++) {
+        for (let u = 0; u < n; u++) {
+          if (!(mask & (1 << u))) continue;
+          const cur = dp[mask][u];
+          if (cur === Infinity) continue;
+          for (let v = 0; v < n; v++) {
+            if (mask & (1 << v)) continue;
+            const nmask = mask | (1 << v);
+            const cand = cur + d[u][v];
+            if (cand < dp[nmask][v]) {
+              dp[nmask][v] = cand;
+              parent[nmask][v] = u;
+            }
+          }
+        }
+      }
+
+      const full = size - 1;
+      let best = Infinity, last = 0;
+      for (let u = 0; u < n; u++) {
+        if (dp[full][u] + d0[u] < best) {
+          best = dp[full][u] + d0[u];
+          last = u;
+        }
+      }
+      const rev = [];
+      let mask = full, cur = last;
+      while (cur !== -1) {
+        rev.push(cur);
+        const prev = parent[mask][cur];
+        mask ^= 1 << cur;
+        cur = prev;
+      }
+      rev.reverse();
+      return { order: rev.map((i) => ready[i]), distance: best };
+    }
+
+    function evaluateSelection(ds) {
+      const startCell = ds.cells.find((c) => c.isStart);
+      if (!state.selectedLines.length) {
+        return { cells: [], nonStart: [], order: [], airLoop: 0, streetKm: 0, estMin: 0, pts: 0, mult2: 0, step3Bonus: 0, allUniqueZones: true, perLine: [] };
+      }
+      const mapCells = new Map();
+      const perLine = [];
+      let allUniqueZones = true;
+
+      for (const lid of state.selectedLines) {
+        const line = BINGO_LINES.find((x) => x.id === lid);
+        const lcells = line.indices.map((i) => ds.cells[i]);
+        const zones = lcells.map((c) => c.z);
+        const uniq = new Set(zones).size;
+        if (uniq !== 5) allUniqueZones = false;
+        perLine.push({ id: lid, zones, uniq, ok: uniq === 5 });
+        for (const c of lcells) mapCells.set(c.id, c);
+      }
+
+      const cells = Array.from(mapCells.values());
+      const nonStart = cells.filter((c) => !c.isStart);
+      const tsp = solveExactTSP(startCell, nonStart);
+      const streetMeters = tsp.distance * 1.35;
+      const walkMin = (streetMeters / 1000 / 4.3) * 60;
+      const taskMin = nonStart.length * 3.5;
+      const uphillMin = cells.some((c) => c.uphill) ? 3 : 0;
+
+      const mult2 = nonStart.filter((c) => c.m === 2).length;
+      const totalDoneWithStart = nonStart.length + 1;
+      const extPts = nonStart.reduce((s, c) => s + ds.cellPoints * (c.m || 1), 0);
+      const startPts = 20;
+      const step3Bonus = Math.floor(totalDoneWithStart / 3) * (ds.every3Bonus || 0);
+      const linePts = state.selectedLines.length * ds.linePoints;
+      const pts = startPts + extPts + step3Bonus + linePts;
+
+      return {
+        cells, nonStart, order: tsp.order, airLoop: tsp.distance,
+        streetKm: streetMeters / 1000, estMin: walkMin + taskMin + uphillMin,
+        pts, mult2, step3Bonus, allUniqueZones, perLine
+      };
+    }
+
+    function computeDatasetRadiusStats(ds) {
+      const startCell = ds.cells.find((c) => c.isStart);
+      const startPos = startCell ? getResolvedPos(startCell) : null;
+      const resolved = ds.cells.map((c) => ({ c, p: getResolvedPos(c) })).filter((x) => x.p);
+      if (!startPos || resolved.length < 2) return { summary: '', total: resolved.length, maxR: 0 };
+
+      let maxR = 0, maxRName = '';
+      for (const item of resolved) {
+        const r = haversineMeters(startPos, item.p);
+        if (r > maxR) {
+          maxR = r;
+          maxRName = item.c.short;
+        }
+      }
+
+      let maxD = 0;
+      for (let i = 0; i < resolved.length; i++) {
+        for (let j = i + 1; j < resolved.length; j++) {
+          const d = haversineMeters(resolved[i].p, resolved[j].p);
+          if (d > maxD) maxD = d;
+        }
+      }
+      return {
+        total: resolved.length,
+        maxR,
+        summary: `Raggio max: ${Math.round(maxR)} m (${maxRName}) • Diametro: ${Math.round(maxD)} m`
+      };
+    }
+
+    function loadGoogleMapsBootstrap(apiKey) {
+      return new Promise((resolve) => {
+        if (window.google && window.google.maps && window.google.maps.importLibrary) {
+          resolve();
+          return;
+        }
+        (g => {
+          var h, a, k, p = "The Google Maps JavaScript API", c = "google", l = "importLibrary", q = "__ib__", m = document, b = window;
+          b = b[c] || (b[c] = {});
+          var d = b.maps || (b.maps = {}), r = new Set, e = new URLSearchParams,
+            u = () => h || (h = new Promise(async (f, n) => {
+              await (a = m.createElement("script"));
+              e.set("libraries", [...r] + "");
+              for (k in g) e.set(k.replace(/[A-Z]/g, t => "_" + t[0].toLowerCase()), g[k]);
+              e.set("callback", c + ".maps." + q);
+              a.src = `https://maps.${c}apis.com/maps/api/js?` + e;
+              d[q] = f;
+              a.onerror = () => h = n(Error(p + " could not load."));
+              a.nonce = m.querySelector("script[nonce]")?.nonce || "";
+              m.head.append(a);
+            }));
+          d[l] ? console.warn(p + " only loads once. Ignoring:", g) : d[l] = (f, ...n) => r.add(f) && u().then(() => d[l](f, ...n));
+        })({
+          key: apiKey,
+          v: "weekly",
+          language: "it",
+          region: "IT"
+        });
+        resolve();
+      });
+    }
+
+    async function resolveSinglePlace(query) {
+      if (placeCache[query]) return placeCache[query];
+      const { places } = await PlaceCtor.searchByText({
+        textQuery: query,
+        fields: ['id', 'displayName', 'location'],
+        locationBias: TRIESTE_BIAS,
+        language: 'it',
+        region: 'IT',
+        maxResultCount: 1,
+        internalUsageAttributionIds: [ATTRIBUTION_ID]
+      });
+      if (places && places.length > 0 && places[0].location) {
+        const loc = places[0].location;
+        const entry = {
+          lat: loc.lat(),
+          lng: loc.lng(),
+          displayName: places[0].displayName || query,
+          placeId: places[0].id || ''
+        };
+        placeCache[query] = entry;
+        savePlaceCache();
+        return entry;
+      }
+      return null;
+    }
+
+    async function resolveDatasetPlaces(ds) {
+      if (!gmapsLoaded || !PlaceCtor || state.placesFatalError) return;
+      const uniqueQueries = [...new Set(ds.cells.map((c) => c.query))];
+      const missing = uniqueQueries.filter((q) => !placeCache[q]);
+
+      const banner = document.getElementById('resolve-banner');
+      const textEl = document.getElementById('resolve-text');
+      const sumEl = document.getElementById('spatial-summary');
+      banner.classList.remove('hidden');
+
+      if (missing.length === 0) {
+        const stats = computeDatasetRadiusStats(ds);
+        textEl.textContent = `✓ Tutte le ${uniqueQueries.length}/25 tappe verificate su Google Places API (New).`;
+        sumEl.textContent = stats.summary;
+        fitMapToDataset(ds);
+        renderAll();
+        return;
+      }
+
+      state.resolving = true;
+      let done = uniqueQueries.length - missing.length;
+      textEl.textContent = `Ricerca posizioni esatte tramite Google Places API (New): ${done}/${uniqueQueries.length}…`;
+
+      for (let i = 0; i < missing.length; i += 5) {
+        const batch = missing.slice(i, i + 5);
+        try {
+          await Promise.all(batch.map(async (q) => {
+            await resolveSinglePlace(q);
+            done++;
+          }));
+          textEl.textContent = `Ricerca posizioni esatte tramite Google Places API (New): ${done}/${uniqueQueries.length}…`;
+          renderAll();
+        } catch (err) {
+          state.placesFatalError = err.message || String(err);
+          banner.className = 'bg-rose-50 border-b border-rose-200 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-rose-800';
+          textEl.textContent = `Errore Places API (New): ${state.placesFatalError}`;
+          state.resolving = false;
+          return;
+        }
+      }
+
+      state.resolving = false;
+      const stats = computeDatasetRadiusStats(ds);
+      textEl.textContent = `✓ Tutte le ${uniqueQueries.length}/25 tappe verificate su Google Places API (New).`;
+      sumEl.textContent = stats.summary;
+      fitMapToDataset(ds);
+      renderAll();
+    }
+
+    function fitMapToDataset(ds) {
+      if (!map || !LatLngBoundsCtor) return;
+      const bounds = new LatLngBoundsCtor();
+      let count = 0;
+      for (const c of ds.cells) {
+        const p = getResolvedPos(c);
+        if (p) {
+          bounds.extend({ lat: p.lat, lng: p.lng });
+          count++;
+        }
+      }
+      if (count > 0) map.fitBounds(bounds, 52);
+    }
+
+    async function initGoogleMap(apiKey) {
+      await loadGoogleMapsBootstrap(apiKey);
+      const [{ Map, InfoWindow, Polyline, Circle }, { AdvancedMarkerElement }, { Place }, { LatLngBounds }] = await Promise.all([
+        google.maps.importLibrary('maps'),
+        google.maps.importLibrary('marker'),
+        google.maps.importLibrary('places'),
+        google.maps.importLibrary('core')
+      ]);
+
+      AdvancedMarkerElementCtor = AdvancedMarkerElement;
+      PolylineCtor = Polyline;
+      CircleCtor = Circle;
+      PlaceCtor = Place;
+      LatLngBoundsCtor = LatLngBounds;
+
+      map = new Map(document.getElementById('map'), {
+        center: { lat: 45.6496, lng: 13.7677 },
+        zoom: 16,
+        mapId: 'DEMO_MAP_ID', // Required for AdvancedMarkerElement (CF9)
+        renderingType: 'VECTOR',
+        gestureHandling: 'greedy',
+        internalUsageAttributionIds: [ATTRIBUTION_ID]
+      });
+
+      infoWindow = new InfoWindow();
+      gmapsLoaded = true;
+      await resolveDatasetPlaces(DATASETS[state.datasetKey]);
+    }
+
+    function clearMapOverlays() {
+      for (const m of activeMarkers) m.map = null;
+      activeMarkers = [];
+      for (const p of activePolylines) p.setMap(null);
+      activePolylines = [];
+      if (radiusCircle) {
+        radiusCircle.setMap(null);
+        radiusCircle = null;
+      }
+    }
+
+    function renderMapOverlays(ds, ev) {
+      if (!gmapsLoaded || !map || !AdvancedMarkerElementCtor) return;
+      clearMapOverlays();
+
+      const startCell = ds.cells.find((c) => c.isStart);
+      const startPos = startCell ? getResolvedPos(startCell) : null;
+
+      if (state.show500mCircle && startPos && CircleCtor) {
+        radiusCircle = new CircleCtor({
+          map,
+          center: { lat: startPos.lat, lng: startPos.lng },
+          radius: 400,
+          clickable: false,
+          strokeColor: '#059669',
+          strokeOpacity: 0.85,
+          strokeWeight: 2.5,
+          fillColor: '#10b981',
+          fillOpacity: 0.06
+        });
+      }
+
+      const activeSet = new Set(ev.cells.map((c) => c.id));
+      const orderMap = new Map();
+      const routeOrder = (state.realRouteResult && state.realRouteResult.order) ? state.realRouteResult.order : ev.order;
+      routeOrder.forEach((c, idx) => orderMap.set(c.id, idx + 1));
+
+      if (state.realRouteResult && state.realRouteResult.polylines && state.realRouteResult.polylines.length) {
+        for (const pl of state.realRouteResult.polylines) {
+          pl.setMap(map);
+          activePolylines.push(pl);
+        }
+      } else if (ev.order.length > 0 && startPos) {
+        const path = [
+          { lat: startPos.lat, lng: startPos.lng },
+          ...ev.order.map((c) => getResolvedPos(c)).filter(Boolean).map((p) => ({ lat: p.lat, lng: p.lng })),
+          { lat: startPos.lat, lng: startPos.lng }
+        ];
+        const line = new PolylineCtor({
+          path,
+          geodesic: true,
+          strokeColor: '#4f46e5',
+          strokeOpacity: 0.85,
+          strokeWeight: 4,
+          map
+        });
+        activePolylines.push(line);
+      }
+
+      const hasRoute = activeSet.size > 0;
+      for (const c of ds.cells) {
+        const pos = getResolvedPos(c);
+        if (!pos) continue;
+
+        const isSel = c.id === state.selectedCellId;
+        const inRoute = activeSet.has(c.id);
+        const dimmed = hasRoute && !inRoute && !isSel;
+
+        const el = document.createElement('div');
+        el.className = `pin-badge ${c.isStart ? 'pin-badge-start' : ''} ${c.m === 2 ? 'pin-badge-2x' : ''}`;
+        el.style.width = c.isStart ? '34px' : '28px';
+        el.style.height = c.isStart ? '34px' : '28px';
+        if (!c.isStart) el.style.background = ZONE_COLORS[c.z];
+        if (dimmed) el.style.opacity = '0.35';
+        if (isSel) el.style.transform = 'scale(1.18)';
+        el.textContent = c.isStart ? '★' : String(c.id);
+
+        if (orderMap.has(c.id)) {
+          const pill = document.createElement('span');
+          pill.className = 'pin-order-pill';
+          pill.textContent = String(orderMap.get(c.id));
+          el.appendChild(pill);
+        }
+
+        const marker = new AdvancedMarkerElementCtor({
+          map,
+          position: { lat: pos.lat, lng: pos.lng },
+          title: `#${c.id} ${c.name}`
+        });
+        marker.append(el);
+
+        marker.addListener('click', () => {
+          state.selectedCellId = c.id;
+          const distPU = startPos ? Math.round(haversineMeters(startPos, pos)) : null;
+          infoWindow.setContent(`
+            <div style="font-family:system-ui,sans-serif;max-width:240px;">
+              <div style="font-size:11px;font-weight:700;color:#475569;">${c.isStart ? '★ PARTENZA (20/15/10/5 pt)' : `R${c.r}C${c.c} • Zona ${c.z}${c.m === 2 ? ' • 2×' : ''}`}</div>
+              <div style="font-size:14px;font-weight:800;color:#0f172a;margin:2px 0;">#${c.id} ${c.name}</div>
+              <div style="font-size:11px;color:#059669;font-weight:700;">${distPU !== null ? `${distPU} m da Piazza Unità` : ''}</div>
+              <div style="font-size:11px;color:#334155;">Google Place: ${pos.displayName}</div>
+            </div>
+          `);
+          infoWindow.open({ anchor: marker, map });
+          renderSidebar();
+        });
+
+        activeMarkers.push(marker);
+      }
+    }
+
+    async function computeRealWalkingRoute() {
+      const ds = DATASETS[state.datasetKey];
+      const ev = evaluateSelection(ds);
+      const statusEl = document.getElementById('route-status');
+      const startPos = getResolvedPos(ds.cells.find((c) => c.isStart));
+      if (!gmapsLoaded || !startPos || ev.order.length === 0) return;
+
+      const reqKey = `${state.datasetKey}:${state.selectedLines.join('+')}`;
+      if (state.lastRouteErrorKey === reqKey) return;
+
+      statusEl.className = 'text-xs rounded-xl px-3 py-2 border bg-indigo-50 border-indigo-200 text-indigo-800';
+      statusEl.textContent = 'Calcolo percorso pedonale reale su Google Maps…';
+
+      try {
+        if (!RouteCtor) {
+          const routesLib = await google.maps.importLibrary('routes');
+          RouteCtor = routesLib.Route;
+        }
+        const ordered = ev.order;
+        const request = {
+          origin: { lat: startPos.lat, lng: startPos.lng },
+          destination: { lat: startPos.lat, lng: startPos.lng },
+          intermediates: ordered.map((c) => {
+            const p = getResolvedPos(c);
+            return { location: { lat: p.lat, lng: p.lng } };
+          }),
+          travelMode: 'WALKING',
+          fields: ['path', 'legs', 'distanceMeters', 'durationMillis', 'viewport'],
+          internalUsageAttributionIds: [ATTRIBUTION_ID]
+        };
+
+        const { routes } = await RouteCtor.computeRoutes(request);
+        if (!routes || routes.length === 0) throw new Error('Nessun percorso pedonale restituito.');
+
+        const route = routes[0];
+        const polylines = route.createPolylines();
+        const distM = route.distanceMeters || 0;
+        const durMin = route.durationMillis ? route.durationMillis / 60000 : 0;
+        const totalMin = Math.round(durMin + ordered.length * 3.5);
+
+        state.realRouteResult = {
+          key: reqKey,
+          order: ordered,
+          polylines,
+          distanceMeters: distM,
+          walkMinutes: durMin
+        };
+
+        if (route.viewport) map.fitBounds(route.viewport);
+        const fits = totalMin <= ds.netBudgetMin;
+        statusEl.className = `text-xs rounded-xl px-3 py-2 border font-medium ${fits ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`;
+        statusEl.textContent = `Percorso reale Google: ${(distM / 1000).toFixed(2)} km • ${Math.round(durMin)} min cammino + ~${Math.round(ordered.length * 3.5)} min prove = ~${totalMin} min (budget netto ~${ds.netBudgetMin}m su 1h15)`;
+        renderMapOverlays(ds, ev);
+      } catch (err) {
+        state.lastRouteErrorKey = reqKey;
+        statusEl.className = 'text-xs rounded-xl px-3 py-2 border bg-rose-50 border-rose-200 text-rose-800';
+        statusEl.textContent = `Errore Routes API: ${err.message || err}`;
+      }
+    }
+
+    function renderSidebar() {
+      const ds = DATASETS[state.datasetKey];
+      const ev = evaluateSelection(ds);
+
+      document.getElementById('btn-v11').className = state.datasetKey === 'v11'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white';
+      document.getElementById('btn-v10').className = state.datasetKey === 'v10'
+        ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white'
+        : 'px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white';
+
+      document.getElementById('zone-legend').innerHTML = Object.entries(ds.zones).map(([k, name]) => `
+        <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
+          <span class="w-2.5 h-2.5 rounded-full" style="background:${ZONE_COLORS[k]}"></span>
+          <span>${k}: ${name}</span>
+        </span>
+      `).join('') +
+      `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 font-bold border border-purple-200">Anello viola = 2×</span>` +
+      `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 font-bold border border-emerald-200">Cerchio = 500 m</span>`;
+
+      const lb = document.getElementById('line-buttons');
+      lb.innerHTML = '';
+      for (const l of BINGO_LINES) {
+        const lcells = l.indices.map((i) => ds.cells[i]);
+        const uniq = new Set(lcells.map((c) => c.z)).size;
+        const hasStart = l.indices.includes(12);
+        const sel = state.selectedLines.includes(l.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `px-2 py-1.5 rounded-lg text-xs font-bold border transition ${
+          sel
+            ? 'bg-indigo-600 text-white border-indigo-600'
+            : (uniq === 5 ? 'bg-slate-50 text-slate-800 border-slate-200 hover:border-indigo-400' : 'bg-rose-50 text-rose-700 border-rose-300')
+        }`;
+        btn.textContent = `${l.label}${hasStart ? '★' : ''}`;
+        btn.addEventListener('click', () => {
+          state.realRouteResult = null;
+          state.lastRouteErrorKey = null;
+          document.getElementById('route-status').classList.add('hidden');
+          if (state.comboMode) {
+            if (sel) state.selectedLines = state.selectedLines.filter((x) => x !== l.id);
+            else if (state.selectedLines.length < 2) state.selectedLines = [...state.selectedLines, l.id];
+            else state.selectedLines = [state.selectedLines[1], l.id];
+          } else {
+            state.selectedLines = sel ? [] : [l.id];
+          }
+          renderAll();
+        });
+        lb.appendChild(btn);
+      }
+
+      document.getElementById('btn-compute-real-walk').disabled = !gmapsLoaded || state.resolving || ev.order.length === 0;
+
+      const lm = document.getElementById('line-metrics');
+      if (!state.selectedLines.length) {
+        lm.innerHTML = '<div class="text-slate-500 text-center py-1">Seleziona una cinquina per vedere distanze, tempi su 1h15 e punteggio DS.</div>';
+      } else {
+        const checks = ev.perLine.map((p) => `
+          <div class="flex justify-between font-mono">
+            <span class="font-bold">${p.id}:</span>
+            <span>${p.zones.map((z) => z === 'START' ? '★' : z).join('·')}</span>
+            <span class="${p.ok ? 'text-emerald-600' : 'text-rose-600'} font-bold">${p.uniq}/5 ✓</span>
+          </div>
+        `).join('');
+        lm.innerHTML = `
+          <div class="flex items-center justify-between font-bold text-slate-900">
+            <span>${state.selectedLines.join(' + ')} (${ev.nonStart.length} tappe + Via)</span>
+            <span class="text-indigo-700">${ev.pts} pt (con 1ª Via=20${ev.mult2 ? `, ${ev.mult2}×2×` : ''}${ev.step3Bonus ? `, +${ev.step3Bonus} ogni3` : ''})</span>
+          </div>
+          <div class="border-y border-slate-200 py-1.5 space-y-0.5">${checks}</div>
+          <div class="grid grid-cols-3 gap-2">
+            <div><span class="text-slate-500 block">Anello aria</span><strong>${ev.airLoop ? Math.round(ev.airLoop) + ' m' : '…'}</strong></div>
+            <div><span class="text-slate-500 block">Stima piedi</span><strong>${ev.airLoop ? ev.streetKm.toFixed(2) + ' km' : '…'}</strong></div>
+            <div><span class="text-slate-500 block">Tempo tot.</span><strong class="${ev.estMin <= ds.netBudgetMin ? 'text-emerald-700' : 'text-amber-700'}">${ev.airLoop ? '~' + Math.round(ev.estMin) + ' min' : '…'}</strong></div>
+          </div>
+          <div class="text-slate-600 leading-snug">
+            <strong>Giro:</strong> ${ev.order.length ? ['P.zza Unità ★', ...ev.order.map((c) => c.short), 'P.zza Unità ★'].join(' → ') : 'In attesa di Google Places…'}
+          </div>
+        `;
+      }
+
+      const multCount = ds.cells.filter((c) => c.m === 2).length;
+      document.getElementById('mult-summary').textContent = `${multCount} tappe 2×`;
+
+      const mb = document.getElementById('mini-board');
+      mb.innerHTML = '';
+      const activeSet = new Set(ev.cells.map((c) => c.id));
+      const startPos = getResolvedPos(ds.cells.find((c) => c.isStart));
+
+      for (const c of ds.cells) {
+        const isSel = c.id === state.selectedCellId;
+        const inLine = activeSet.has(c.id);
+        const p = getResolvedPos(c);
+        const dPU = (p && startPos && !c.isStart) ? Math.round(haversineMeters(startPos, p)) : null;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-lg p-1.5 text-left border transition min-h-[50px] flex flex-col justify-between ${
+          isSel ? 'ring-2 ring-indigo-600 border-indigo-600 bg-white'
+            : (inLine ? 'border-indigo-400 bg-indigo-50' : 'border-slate-200 bg-slate-50 hover:border-slate-400')
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] leading-none">
+            <span class="font-extrabold" style="color:${ZONE_COLORS[c.z]}">${c.isStart ? '★' : c.z}</span>
+            <span class="${c.m === 2 ? 'text-purple-700 font-extrabold' : 'text-slate-400 font-semibold'}">${c.m === 2 ? '2×' : (dPU !== null ? dPU + 'm' : '#' + c.id)}</span>
+          </div>
+          <div class="text-[11px] font-semibold text-slate-800 truncate">${c.short}</div>
+        `;
+        btn.addEventListener('click', () => {
+          state.selectedCellId = c.id;
+          if (map && p) map.panTo({ lat: p.lat, lng: p.lng });
+          renderAll();
+        });
+        mb.appendChild(btn);
+      }
+
+      const selCell = ds.cells.find((c) => c.id === state.selectedCellId) || ds.cells[12];
+      const pos = getResolvedPos(selCell);
+      const dStart = (pos && startPos) ? Math.round(haversineMeters(startPos, pos)) : null;
+
+      const sd = document.getElementById('stop-detail');
+      sd.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="font-bold" style="color:${ZONE_COLORS[selCell.z]}">${selCell.isStart ? '★ PARTENZA (20/15/10/5 pt)' : `R${selCell.r}C${selCell.c} • Zona ${selCell.z}`}</span>
+            <div class="text-sm font-extrabold text-slate-900">#${selCell.id} ${selCell.name}</div>
+            <div class="text-slate-600">${selCell.elev}${dStart !== null ? ` • <strong class="${dStart <= 500 ? 'text-emerald-700' : 'text-amber-700'}">${dStart} m</strong> da Piazza Unità` : ''}</div>
+            ${pos ? `<div class="text-[11px] text-emerald-700 font-medium mt-0.5">✓ Google Place: ${pos.displayName} (${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)})</div>` : '<div class="text-[11px] text-slate-400 mt-0.5">In attesa risoluzione Google Places…</div>'}
+          </div>
+          ${!selCell.isStart ? `
+            <button id="btn-toggle-2x" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold border transition shrink-0 ${
+              selCell.m === 2 ? 'bg-purple-600 text-white border-purple-600' : 'bg-white text-purple-700 border-purple-300 hover:bg-purple-50'
+            }">
+              ${selCell.m === 2 ? '2× Attivo' : 'Rendi 2×'}
+            </button>
+          ` : ''}
+        </div>
+        <div class="pt-2 border-t border-slate-200 flex gap-1.5">
+          <input id="input-stop-query" type="text" value="${selCell.query.replace(/"/g, '&quot;')}"
+            class="flex-1 border border-slate-300 rounded-lg px-2 py-1 text-xs bg-white" />
+          <button id="btn-relocate-stop" type="button" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shrink-0">
+            Cerca
+          </button>
+        </div>
+      `;
+
+      document.getElementById('btn-toggle-2x')?.addEventListener('click', () => {
+        selCell.m = selCell.m === 2 ? 1 : 2;
+        renderAll();
+      });
+
+      document.getElementById('btn-relocate-stop')?.addEventListener('click', async () => {
+        const newQ = document.getElementById('input-stop-query').value.trim();
+        if (!newQ || !PlaceCtor) return;
+        selCell.query = newQ;
+        delete placeCache[newQ];
+        try {
+          const updated = await resolveSinglePlace(newQ);
+          if (updated && map) map.panTo({ lat: updated.lat, lng: updated.lng });
+          document.getElementById('spatial-summary').textContent = computeDatasetRadiusStats(ds).summary;
+          renderAll();
+        } catch (err) {
+          alert('Errore Places API: ' + (err.message || err));
+        }
+      });
+    }
+
+    function renderAll() {
+      const ds = DATASETS[state.datasetKey];
+      const ev = evaluateSelection(ds);
+      renderSidebar();
+      renderMapOverlays(ds, ev);
+    }
+
+    // Event listeners
+    document.getElementById('chk-500m').addEventListener('change', (e) => {
+      state.show500mCircle = e.target.checked;
+      renderAll();
+    });
+    document.getElementById('btn-v11').addEventListener('click', async () => {
+      state.datasetKey = 'v11';
+      state.realRouteResult = null;
+      state.lastRouteErrorKey = null;
+      document.getElementById('route-status').classList.add('hidden');
+      renderAll();
+      await resolveDatasetPlaces(DATASETS.v11);
+    });
+    document.getElementById('btn-v10').addEventListener('click', async () => {
+      state.datasetKey = 'v10';
+      state.realRouteResult = null;
+      state.lastRouteErrorKey = null;
+      document.getElementById('route-status').classList.add('hidden');
+      renderAll();
+      await resolveDatasetPlaces(DATASETS.v10);
+    });
+    document.getElementById('chk-combo').addEventListener('change', (e) => {
+      state.comboMode = e.target.checked;
+      state.realRouteResult = null;
+      if (!state.comboMode && state.selectedLines.length > 1) state.selectedLines = [state.selectedLines[0]];
+      renderAll();
+    });
+    document.getElementById('btn-clear-route').addEventListener('click', () => {
+      state.selectedLines = [];
+      state.realRouteResult = null;
+      document.getElementById('route-status').classList.add('hidden');
+      renderAll();
+    });
+    document.getElementById('btn-compute-real-walk').addEventListener('click', computeRealWalkingRoute);
+
+    document.getElementById('btn-change-key').addEventListener('click', () => {
+      document.getElementById('key-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('btn-load-map').addEventListener('click', async () => {
+      const key = document.getElementById('input-api-key').value.trim();
+      const errEl = document.getElementById('key-error');
+      if (!key) {
+        errEl.textContent = 'Incolla una Google Maps API Key o Maps Demo Key valida.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      errEl.classList.add('hidden');
+      sessionStorage.setItem('GOOGLE_MAPS_API_KEY', key);
+      document.getElementById('key-modal').classList.add('hidden');
+      try {
+        await initGoogleMap(key);
+      } catch (err) {
+        errEl.textContent = 'Errore caricamento Google Maps JS API: ' + (err.message || err);
+        errEl.classList.remove('hidden');
+        document.getElementById('key-modal').classList.remove('hidden');
+      }
+    });
+
+    renderSidebar();
+    const urlKey = new URLSearchParams(window.location.search).get('key');
+    const savedKey = urlKey || sessionStorage.getItem('GOOGLE_MAPS_API_KEY');
+    if (savedKey) {
+      document.getElementById('input-api-key').value = savedKey;
+      document.getElementById('key-modal').classList.add('hidden');
+      initGoogleMap(savedKey).catch(() => document.getElementById('key-modal').classList.remove('hidden'));
+    }
+  </script>
+</body>
+</html>
