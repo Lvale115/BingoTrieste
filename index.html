@@ -212,6 +212,312 @@
     //    esatti tramite Google Places API (New), poi incolla qui il blocco copiato!
     //    Da quel momento i giocatori NON faranno nessuna chiamata Places API.
     // =========================================================================
+   
+   const STOPS = [
+  {
+    "id": 1,
+    "r": 1,
+    "c": 1,
+    "z": "A",
+    "m": 1,
+    "name": "Stazione Marittima (Molo Bersaglieri)",
+    "short": "Staz. Marittima",
+    "query": "Stazione Marittima, Molo dei Bersaglieri, Trieste, Italia",
+    "lat": 45.649735,
+    "lng": 13.764141
+  },
+  {
+    "id": 2,
+    "r": 1,
+    "c": 2,
+    "z": "E",
+    "m": 1,
+    "name": "Teatro Lirico Giuseppe Verdi",
+    "short": "Teatro Verdi",
+    "query": "Teatro Lirico Giuseppe Verdi, Trieste, Italia",
+    "lat": 45.650779,
+    "lng": 13.768719
+  },
+  {
+    "id": 3,
+    "r": 1,
+    "c": 3,
+    "z": "B",
+    "m": 1,
+    "name": "Palazzo Carciotti",
+    "short": "Carciotti",
+    "query": "Palazzo Carciotti, Riva Tre Novembre, Trieste, Italia",
+    "lat": 45.652463,
+    "lng": 13.769778
+  },
+  {
+    "id": 4,
+    "r": 1,
+    "c": 4,
+    "z": "C",
+    "m": 2,
+    "name": "Tor Cucherna",
+    "short": "Tor Cucherna",
+    "query": "Tor Cucherna, Trieste, Italia",
+    "lat": 45.648517,
+    "lng": 13.772471
+  },
+  {
+    "id": 5,
+    "r": 1,
+    "c": 5,
+    "z": "D",
+    "m": 2,
+    "name": "Statua di Umberto Saba",
+    "short": "Statua Saba",
+    "query": "Statua di Umberto Saba, Via Dante Alighieri, Trieste, Italia",
+    "lat": 45.650131,
+    "lng": 13.773523
+  },
+  {
+    "id": 6,
+    "r": 2,
+    "c": 1,
+    "z": "B",
+    "m": 1,
+    "name": "Palazzo Gopcevich",
+    "short": "Gopcevich",
+    "query": "Palazzo Gopcevich, Via Gioacchino Rossini, Trieste, Italia",
+    "lat": 45.652968,
+    "lng": 13.770476
+  },
+  {
+    "id": 7,
+    "r": 2,
+    "c": 2,
+    "z": "C",
+    "m": 1,
+    "name": "Arco di Riccardo",
+    "short": "Arco Riccardo",
+    "query": "Arco di Riccardo, Trieste, Italia",
+    "lat": 45.647808,
+    "lng": 13.768889
+  },
+  {
+    "id": 8,
+    "r": 2,
+    "c": 3,
+    "z": "D",
+    "m": 1,
+    "name": "Museo Comunità Ebraica (Via del Monte)",
+    "short": "Via del Monte",
+    "query": "Museo della Comunità Ebraica Carlo e Vera Wagner, Via del Monte, Trieste, Italia",
+    "lat": 45.649254,
+    "lng": 13.774662
+  },
+  {
+    "id": 9,
+    "r": 2,
+    "c": 4,
+    "z": "A",
+    "m": 2,
+    "name": "Acquario Marino (Molo Pescheria)",
+    "short": "Acquario",
+    "query": "Acquario Marino di Trieste, Riva Nazario Sauro, Trieste, Italia",
+    "lat": 45.648178,
+    "lng": 13.76263
+  },
+  {
+    "id": 10,
+    "r": 2,
+    "c": 5,
+    "z": "E",
+    "m": 1,
+    "name": "Chiesa San Nicolò dei Greci",
+    "short": "San Nicolò",
+    "query": "Chiesa Greco Ortodossa di San Nicolò, Trieste, Italia",
+    "lat": 45.651535,
+    "lng": 13.76943
+  },
+  {
+    "id": 11,
+    "r": 3,
+    "c": 1,
+    "z": "D",
+    "m": 1,
+    "name": "Largo Riborgo (Corso Italia)",
+    "short": "Largo Riborgo",
+    "query": "Largo Riborgo, Trieste, Italia",
+    "lat": 45.649778,
+    "lng": 13.772336
+  },
+  {
+    "id": 12,
+    "r": 3,
+    "c": 2,
+    "z": "A",
+    "m": 1,
+    "name": "Museo Revoltella (Via Diaz)",
+    "short": "Revoltella",
+    "query": "Museo Revoltella, Via Armando Diaz, Trieste, Italia",
+    "lat": 45.647013,
+    "lng": 13.763308
+  },
+  {
+    "id": 13,
+    "r": 3,
+    "c": 3,
+    "z": "START",
+    "m": 1,
+    "isStart": true,
+    "name": "Piazza Unità d'Italia",
+    "short": "P.zza Unità ★",
+    "query": "Fontana dei Quattro Continenti, Piazza Unità d'Italia, Trieste, Italia",
+    "lat": 45.649705,
+    "lng": 13.768194
+  },
+  {
+    "id": 14,
+    "r": 3,
+    "c": 4,
+    "z": "B",
+    "m": 2,
+    "name": "Piazza della Repubblica (Palazzo RAS)",
+    "short": "P.zza Repubblica",
+    "query": "Piazza della Repubblica, Trieste, Italia",
+    "lat": 45.650413,
+    "lng": 13.774212
+  },
+  {
+    "id": 15,
+    "r": 3,
+    "c": 5,
+    "z": "C",
+    "m": 1,
+    "name": "Basilica di San Silvestro",
+    "short": "San Silvestro",
+    "query": "Basilica di San Silvestro, Trieste, Italia",
+    "lat": 45.648259,
+    "lng": 13.768997
+  },
+  {
+    "id": 16,
+    "r": 4,
+    "c": 1,
+    "z": "E",
+    "m": 1,
+    "name": "Galleria Tergesteo",
+    "short": "Tergesteo",
+    "query": "Galleria Tergesteo, Trieste, Italia",
+    "lat": 45.650341,
+    "lng": 13.769355
+  },
+  {
+    "id": 17,
+    "r": 4,
+    "c": 2,
+    "z": "B",
+    "m": 1,
+    "name": "Tempio di San Spiridione",
+    "short": "S. Spiridione",
+    "query": "Tempio Serbo Ortodosso della Santissima Trinità e di San Spiridione, Trieste, Italia",
+    "lat": 45.651482,
+    "lng": 13.773333
+  },
+  {
+    "id": 18,
+    "r": 4,
+    "c": 3,
+    "z": "C",
+    "m": 1,
+    "name": "Chiesa di Santa Maria Maggiore",
+    "short": "S.M. Maggiore",
+    "query": "Chiesa di Santa Maria Maggiore, Trieste, Italia",
+    "lat": 45.648238,
+    "lng": 13.769342
+  },
+  {
+    "id": 19,
+    "r": 4,
+    "c": 4,
+    "z": "D",
+    "m": 1,
+    "name": "Teatro Romano",
+    "short": "Teatro Romano",
+    "query": "Teatro Romano di Trieste, Italia",
+    "lat": 45.649173,
+    "lng": 13.771729
+  },
+  {
+    "id": 20,
+    "r": 4,
+    "c": 5,
+    "z": "A",
+    "m": 1,
+    "name": "Piazza Attilio Hortis",
+    "short": "P.zza Hortis",
+    "query": "Piazza Attilio Hortis, Trieste, Italia",
+    "lat": 45.646998,
+    "lng": 13.764907
+  },
+  {
+    "id": 21,
+    "r": 5,
+    "c": 1,
+    "z": "C",
+    "m": 1,
+    "name": "Piazza Cavana",
+    "short": "P.zza Cavana",
+    "query": "Piazza Cavana, Trieste, Italia",
+    "lat": 45.648442,
+    "lng": 13.767096
+  },
+  {
+    "id": 22,
+    "r": 5,
+    "c": 2,
+    "z": "D",
+    "m": 1,
+    "name": "Piazza della Borsa",
+    "short": "P.zza Borsa",
+    "query": "Piazza della Borsa, Trieste, Italia",
+    "lat": 45.650339,
+    "lng": 13.770213
+  },
+  {
+    "id": 23,
+    "r": 5,
+    "c": 3,
+    "z": "A",
+    "m": 1,
+    "name": "Chiesa della Beata Vergine del Soccorso",
+    "short": "S. Ant. Vecchio",
+    "query": "Chiesa della Beata Vergine del Soccorso, Piazzetta Santa Lucia, Trieste, Italia",
+    "lat": 45.647102,
+    "lng": 13.765472
+  },
+  {
+    "id": 24,
+    "r": 5,
+    "c": 4,
+    "z": "E",
+    "m": 1,
+    "name": "Inizio Molo Audace — Scala Reale",
+    "short": "Inizio Molo",
+    "query": "Scala Reale, Riva Caduti per l'Italianità di Trieste, Trieste, Italia",
+    "lat": 45.65092,
+    "lng": 13.766815
+  },
+  {
+    "id": 25,
+    "r": 5,
+    "c": 5,
+    "z": "B",
+    "m": 1,
+    "name": "Ponte Rosso (Statua di James Joyce)",
+    "short": "Ponte Rosso",
+    "query": "Statua di James Joyce, Ponte Rosso, Trieste, Italia",
+    "lat": 45.65232,
+    "lng": 13.772211
+  }
+];
+
+/*
     const STOPS = [
       // Riga 1: A, E, B, C, D
       { id: 1, r: 1, c: 1, z: 'A', m: 1, name: 'Stazione Marittima (Molo Bersaglieri)', short: 'Staz. Marittima', query: 'Stazione Marittima, Molo dei Bersaglieri, Trieste, Italia', lat: null, lng: null },
@@ -248,6 +554,7 @@
       { id: 24, r: 5, c: 4, z: 'E', m: 1, name: 'Inizio Molo Audace — Scala Reale', short: 'Inizio Molo', query: "Scala Reale, Riva Caduti per l'Italianità di Trieste, Trieste, Italia", lat: null, lng: null },
       { id: 25, r: 5, c: 5, z: 'B', m: 1, name: 'Ponte Rosso (Statua di James Joyce)', short: 'Ponte Rosso', query: 'Statua di James Joyce, Ponte Rosso, Trieste, Italia', lat: null, lng: null }
     ];
+    */
 
     const isVerifyMode = new URLSearchParams(window.location.search).get('verify') === '1';
     const state = {
