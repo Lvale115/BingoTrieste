@@ -63,6 +63,22 @@
       border: 3px solid #ffffff;
       box-shadow: 0 0 0 6px rgba(37, 99, 235, 0.25);
     }
+    .pin-order-pill {
+      position: absolute;
+      top: -8px;
+      right: -8px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #ffffff;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 flex flex-col min-h-screen">
@@ -497,11 +513,11 @@
     "c": 4,
     "z": "E",
     "m": 1,
-    "name": "Inizio Molo Audace — Scala Reale",
-    "short": "Inizio Molo",
+    "name": "Inizio Molo Audace",
+    "short": "Molo Audace",
     "query": "Scala Reale, Riva Caduti per l'Italianità di Trieste, Trieste, Italia",
-    "lat": 45.65092,
-    "lng": 13.766815
+    "lat": 45.651434,
+    "lng": 13.767574
   },
   {
     "id": 25,
@@ -637,6 +653,56 @@
       }
     }
 
+    function haversineMeters(a, b) {
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(b.lat - a.lat);
+      const dLng = toRad(b.lng - a.lng);
+      const s1 = Math.sin(dLat / 2);
+      const s2 = Math.sin(dLng / 2);
+      const h = s1 * s1 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * s2 * s2;
+      return 2 * 6371000 * Math.asin(Math.sqrt(h));
+    }
+
+    // Calcola esattamente l'ordine più breve (zero zig-zag) tra le 5 tappe della cinquina (5! = 120 combinazioni, <0.1ms)
+    function orderStopsShortestPath(stops, startStop) {
+      if (stops.length <= 1) return stops;
+      const hasStart = startStop && stops.some((s) => s.id === startStop.id);
+      const toPermute = hasStart ? stops.filter((s) => s.id !== startStop.id) : stops;
+
+      let bestOrder = null;
+      let bestDist = Infinity;
+
+      function permute(arr, idx) {
+        if (idx === arr.length) {
+          const seq = hasStart ? [startStop, ...arr] : arr;
+          let d = 0;
+          for (let i = 0; i < seq.length - 1; i++) {
+            d += haversineMeters(seq[i], seq[i + 1]);
+          }
+          if (d < bestDist) {
+            bestDist = d;
+            bestOrder = seq.slice();
+          }
+          return;
+        }
+        for (let i = idx; i < arr.length; i++) {
+          [arr[idx], arr[i]] = [arr[i], arr[idx]];
+          permute(arr, idx + 1);
+          [arr[idx], arr[i]] = [arr[i], arr[idx]];
+        }
+      }
+
+      permute(toPermute.slice(), 0);
+
+      // Se la cinquina non contiene la partenza, orienta il percorso partendo dalla tappa più vicina a Piazza Unità
+      if (!hasStart && bestOrder && startStop && typeof startStop.lat === 'number') {
+        const dFirst = haversineMeters(startStop, bestOrder[0]);
+        const dLast = haversineMeters(startStop, bestOrder[bestOrder.length - 1]);
+        if (dLast < dFirst) bestOrder.reverse();
+      }
+      return bestOrder || stops;
+    }
+
     function renderMapOverlays() {
       if (!map || !AdvancedMarkerElementCtor) return;
       clearMapOverlays();
@@ -649,24 +715,27 @@
           radius: 500,
           clickable: false,
           strokeColor: '#059669',
-          strokeOpacity: 0.7,
-          strokeWeight: 2,
+          strokeOpacity: 0,
+          strokeWeight: 0,
           fillColor: '#10b981',
-          fillOpacity: 0.04
+          fillOpacity: 0
         });
       }
 
       const activeLine = BINGO_LINES.find((l) => l.id === state.selectedLineId) || null;
       const activeSet = new Set(activeLine ? activeLine.indices.map((i) => STOPS[i].id) : []);
+      const orderMap = new Map();
 
       if (activeLine && PolylineCtor) {
-        const pts = activeLine.indices
+        const validStops = activeLine.indices
           .map((i) => STOPS[i])
-          .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number')
-          .map((s) => ({ lat: s.lat, lng: s.lng }));
-        if (pts.length >= 2) {
+          .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number');
+        const ordered = orderStopsShortestPath(validStops, startStop);
+        ordered.forEach((s, idx) => orderMap.set(s.id, idx + 1));
+
+        if (ordered.length >= 2) {
           activePolyline = new PolylineCtor({
-            path: pts,
+            path: ordered.map((s) => ({ lat: s.lat, lng: s.lng })),
             geodesic: true,
             strokeColor: '#4f46e5',
             strokeOpacity: 0.85,
@@ -690,6 +759,13 @@
         if (dimmed) el.style.opacity = '0.32';
         if (isSel) el.style.transform = 'scale(1.18)';
         el.textContent = s.isStart ? '★' : String(s.id);
+
+        if (orderMap.has(s.id)) {
+          const pill = document.createElement('span');
+          pill.className = 'pin-order-pill';
+          pill.textContent = String(orderMap.get(s.id));
+          el.appendChild(pill);
+        }
 
         const marker = new AdvancedMarkerElementCtor({
           map,
