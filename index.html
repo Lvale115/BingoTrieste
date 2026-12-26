@@ -88,7 +88,7 @@
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
       <div>
         <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">Bingo Trieste Challenge</h1>
-        <p class="text-xs text-blue-100">Mappa ufficiale di gioco • 24 tappe + Partenza in Piazza Unità d'Italia</p>
+        <p class="text-xs text-blue-100">Mappa ufficiale di gioco • Partenza in Piazza Unità d'Italia</p>
       </div>
       <div class="flex items-center gap-2">
         <button id="btn-locate-me" type="button"
@@ -132,9 +132,6 @@
     <!-- Mappa Google Maps -->
     <section class="lg:col-span-8 flex flex-col border-b lg:border-b-0 lg:border-r border-slate-200">
       <div id="map" class="flex-1"></div>
-
-      <!-- Legenda compatta -->
-      <div id="zone-legend" class="bg-white border-t border-slate-200 px-3 py-2 flex flex-wrap items-center gap-1.5 text-xs"></div>
     </section>
 
     <!-- Pannello Giocatore (Tabellone + Cinquine + Regole) -->
@@ -152,6 +149,7 @@
           </button>
         </div>
         <div id="line-buttons" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5"></div>
+        <div id="line-distance-box" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs text-indigo-950 flex flex-wrap items-center justify-between gap-2"></div>
       </section>
 
       <!-- Tabellone 5x5 -->
@@ -170,9 +168,10 @@
       <section class="rounded-xl border border-indigo-100 bg-indigo-50/60 p-3 space-y-1 text-xs text-slate-700">
         <div class="font-extrabold text-indigo-950">Regole rapide</div>
         <ul class="list-disc pl-4 space-y-0.5">
-          <li><strong>Durata:</strong> 1h 15 • Partenza e rientro in <strong>Piazza Unità d'Italia</strong>.</li>
-          <li><strong>Partenza al Via (★):</strong> 20 / 15 / 10 / 5 pt in ordine di arrivo.</li>
-          <li><strong>Punteggi:</strong> +10 pt a prova (<strong>2×</strong> = +20 pt) • <strong>+30 pt</strong> ogni cinquina • <strong>+10 pt</strong> ogni 3 prove (inclusa la partenza).</li>
+          <li><strong>Durata:</strong> 1h 15 • Partenza e rientro in <strong>Piazza Unità d'Italia</strong> (ritardo: <strong>-5 pt / 2 min</strong>).</li>
+          <li><strong>Partenza al Via (★):</strong> 20 / 15 / 10 / 5 pt in ordine di completamento.</li>
+          <li><strong>Punteggi:</strong> +10 pt a prova (<span class="inline-block bg-purple-600 text-white px-1 rounded font-bold text-[10px]">2×</span> = +20 pt) • <strong>+30 pt</strong> ogni cinquina • <strong>+10 pt</strong> ogni 3 prove (le caselle che fanno una cinquina non contano).</li>
+          <li><strong>Squadra intera:</strong> in ogni foto/video deve comparire tutta la squadra (escluso l'eventuale caposquadra che riprende).</li>
           <li><strong>Giuria:</strong> da <strong>-5 a +5 pt</strong> per la qualità di ogni prova inviata su WhatsApp.</li>
         </ul>
       </section>
@@ -185,6 +184,35 @@
       </footer>
     </aside>
   </main>
+
+  <!-- Popup Testo Challenge -->
+  <div id="challenge-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="challenge-modal-place">
+    <div class="bg-white rounded-2xl max-w-md w-full max-h-[85vh] overflow-y-auto p-5 shadow-2xl space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="challenge-modal-meta" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700"></span>
+            <span id="challenge-modal-2x" class="hidden text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-purple-600 text-white">2×</span>
+          </div>
+          <h3 id="challenge-modal-place" class="text-base font-extrabold text-slate-900 mt-1.5 leading-snug"></h3>
+          <p id="challenge-modal-title" class="text-xs font-bold text-indigo-700 mt-0.5"></p>
+        </div>
+        <button id="challenge-modal-close" type="button" aria-label="Chiudi popup"
+          class="text-slate-400 hover:text-slate-700 text-2xl leading-none font-bold px-1 shrink-0">&times;</button>
+      </div>
+      <div id="challenge-modal-text" class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-sm text-slate-800 whitespace-pre-line leading-relaxed"></div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <a id="challenge-modal-nav" href="#" target="_blank" rel="noopener"
+          class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+          Indicazioni a piedi ↗
+        </a>
+        <button id="challenge-modal-close-btn" type="button"
+          class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          Chiudi
+        </button>
+      </div>
+    </div>
+  </div>
 
   <script>
     // =========================================================================
@@ -235,7 +263,7 @@
     "r": 1,
     "c": 1,
     "z": "A",
-    "m": 1,
+    "m": 2,
     "name": "Stazione Marittima (Molo Bersaglieri)",
     "short": "Staz. Marittima",
     "query": "Stazione Marittima, Molo dei Bersaglieri, Trieste, Italia",
@@ -247,7 +275,7 @@
     "r": 1,
     "c": 2,
     "z": "E",
-    "m": 1,
+    "m": 2,
     "name": "Teatro Lirico Giuseppe Verdi",
     "short": "Teatro Verdi",
     "query": "Teatro Lirico Giuseppe Verdi, Trieste, Italia",
@@ -271,19 +299,19 @@
     "r": 1,
     "c": 4,
     "z": "C",
-    "m": 2,
-    "name": "Tor Cucherna",
-    "short": "Tor Cucherna",
-    "query": "Tor Cucherna, Trieste, Italia",
-    "lat": 45.648517,
-    "lng": 13.772471
+    "m": 1,
+    "name": "Scalinata Medaglie d'Oro",
+    "short": "Medaglie d'Oro",
+    "query": "Scalinata Medaglie d'Oro, Trieste, Italia",
+    "lat": 45.648595,
+    "lng": 13.769287
   },
   {
     "id": 5,
     "r": 1,
     "c": 5,
     "z": "D",
-    "m": 2,
+    "m": 1,
     "name": "Statua di Umberto Saba",
     "short": "Statua Saba",
     "query": "Statua di Umberto Saba, Via Dante Alighieri, Trieste, Italia",
@@ -331,7 +359,7 @@
     "r": 2,
     "c": 4,
     "z": "A",
-    "m": 2,
+    "m": 1,
     "name": "Acquario Marino (Molo Pescheria)",
     "short": "Acquario",
     "query": "Acquario Marino di Trieste, Riva Nazario Sauro, Trieste, Italia",
@@ -464,7 +492,7 @@
     "r": 4,
     "c": 5,
     "z": "A",
-    "m": 1,
+    "m": 2,
     "name": "Piazza Attilio Hortis",
     "short": "P.zza Hortis",
     "query": "Piazza Attilio Hortis, Trieste, Italia",
@@ -533,44 +561,109 @@
   }
 ];
 
-/*
-    const STOPS = [
-      // Riga 1: A, E, B, C, D
-      { id: 1, r: 1, c: 1, z: 'A', m: 1, name: 'Stazione Marittima (Molo Bersaglieri)', short: 'Staz. Marittima', query: 'Stazione Marittima, Molo dei Bersaglieri, Trieste, Italia', lat: null, lng: null },
-      { id: 2, r: 1, c: 2, z: 'E', m: 1, name: 'Teatro Lirico Giuseppe Verdi', short: 'Teatro Verdi', query: 'Teatro Lirico Giuseppe Verdi, Trieste, Italia', lat: null, lng: null },
-      { id: 3, r: 1, c: 3, z: 'B', m: 1, name: 'Palazzo Carciotti', short: 'Carciotti', query: 'Palazzo Carciotti, Riva Tre Novembre, Trieste, Italia', lat: null, lng: null },
-      { id: 4, r: 1, c: 4, z: 'C', m: 2, name: 'Tor Cucherna', short: 'Tor Cucherna', query: 'Tor Cucherna, Trieste, Italia', lat: null, lng: null },
-      { id: 5, r: 1, c: 5, z: 'D', m: 2, name: 'Statua di Umberto Saba', short: 'Statua Saba', query: 'Statua di Umberto Saba, Via Dante Alighieri, Trieste, Italia', lat: null, lng: null },
-
-      // Riga 2: B, C, D, A, E
-      { id: 6, r: 2, c: 1, z: 'B', m: 1, name: 'Palazzo Gopcevich', short: 'Gopcevich', query: 'Palazzo Gopcevich, Via Gioacchino Rossini, Trieste, Italia', lat: null, lng: null },
-      { id: 7, r: 2, c: 2, z: 'C', m: 1, name: 'Arco di Riccardo', short: 'Arco Riccardo', query: 'Arco di Riccardo, Trieste, Italia', lat: null, lng: null },
-      { id: 8, r: 2, c: 3, z: 'D', m: 1, name: 'Museo Comunità Ebraica (Via del Monte)', short: 'Via del Monte', query: 'Museo della Comunità Ebraica Carlo e Vera Wagner, Via del Monte, Trieste, Italia', lat: null, lng: null },
-      { id: 9, r: 2, c: 4, z: 'A', m: 2, name: 'Acquario Marino (Molo Pescheria)', short: 'Acquario', query: 'Acquario Marino di Trieste, Riva Nazario Sauro, Trieste, Italia', lat: null, lng: null },
-      { id: 10, r: 2, c: 5, z: 'E', m: 1, name: 'Chiesa San Nicolò dei Greci', short: 'San Nicolò', query: 'Chiesa Greco Ortodossa di San Nicolò, Trieste, Italia', lat: null, lng: null },
-
-      // Riga 3: D, A, START, B, C
-      { id: 11, r: 3, c: 1, z: 'D', m: 1, name: 'Largo Riborgo (Corso Italia)', short: 'Largo Riborgo', query: 'Largo Riborgo, Trieste, Italia', lat: null, lng: null },
-      { id: 12, r: 3, c: 2, z: 'A', m: 1, name: 'Museo Revoltella (Via Diaz)', short: 'Revoltella', query: 'Museo Revoltella, Via Armando Diaz, Trieste, Italia', lat: null, lng: null },
-      { id: 13, r: 3, c: 3, z: 'START', m: 1, isStart: true, name: "Piazza Unità d'Italia", short: 'P.zza Unità ★', query: "Fontana dei Quattro Continenti, Piazza Unità d'Italia, Trieste, Italia", lat: null, lng: null },
-      { id: 14, r: 3, c: 4, z: 'B', m: 2, name: 'Piazza della Repubblica (Palazzo RAS)', short: 'P.zza Repubblica', query: 'Piazza della Repubblica, Trieste, Italia', lat: null, lng: null },
-      { id: 15, r: 3, c: 5, z: 'C', m: 1, name: 'Basilica di San Silvestro', short: 'San Silvestro', query: 'Basilica di San Silvestro, Trieste, Italia', lat: null, lng: null },
-
-      // Riga 4: E, B, C, D, A
-      { id: 16, r: 4, c: 1, z: 'E', m: 1, name: 'Galleria Tergesteo', short: 'Tergesteo', query: 'Galleria Tergesteo, Trieste, Italia', lat: null, lng: null },
-      { id: 17, r: 4, c: 2, z: 'B', m: 1, name: 'Tempio di San Spiridione', short: 'S. Spiridione', query: 'Tempio Serbo Ortodosso della Santissima Trinità e di San Spiridione, Trieste, Italia', lat: null, lng: null },
-      { id: 18, r: 4, c: 3, z: 'C', m: 1, name: 'Chiesa di Santa Maria Maggiore', short: 'S.M. Maggiore', query: 'Chiesa di Santa Maria Maggiore, Trieste, Italia', lat: null, lng: null },
-      { id: 19, r: 4, c: 4, z: 'D', m: 1, name: 'Teatro Romano', short: 'Teatro Romano', query: 'Teatro Romano di Trieste, Italia', lat: null, lng: null },
-      { id: 20, r: 4, c: 5, z: 'A', m: 1, name: 'Piazza Attilio Hortis', short: 'P.zza Hortis', query: 'Piazza Attilio Hortis, Trieste, Italia', lat: null, lng: null },
-
-      // Riga 5: C, D, A, E, B
-      { id: 21, r: 5, c: 1, z: 'C', m: 1, name: 'Piazza Cavana', short: 'P.zza Cavana', query: 'Piazza Cavana, Trieste, Italia', lat: null, lng: null },
-      { id: 22, r: 5, c: 2, z: 'D', m: 1, name: 'Piazza della Borsa', short: 'P.zza Borsa', query: 'Piazza della Borsa, Trieste, Italia', lat: null, lng: null },
-      { id: 23, r: 5, c: 3, z: 'A', m: 1, name: 'Chiesa della Beata Vergine del Soccorso', short: 'S. Ant. Vecchio', query: 'Chiesa della Beata Vergine del Soccorso, Piazzetta Santa Lucia, Trieste, Italia', lat: null, lng: null },
-      { id: 24, r: 5, c: 4, z: 'E', m: 1, name: 'Inizio Molo Audace — Scala Reale', short: 'Inizio Molo', query: "Scala Reale, Riva Caduti per l'Italianità di Trieste, Trieste, Italia", lat: null, lng: null },
-      { id: 25, r: 5, c: 5, z: 'B', m: 1, name: 'Ponte Rosso (Statua di James Joyce)', short: 'Ponte Rosso', query: 'Statua di James Joyce, Ponte Rosso, Trieste, Italia', lat: null, lng: null }
-    ];
-    */
+    // Testi ufficiali delle 25 challenge (separati da STOPS per non toccare coordinate o export ?verify=1)
+    const CHALLENGES = {
+      1: {
+        title: 'Speciale — Barzelletta al passante (2×)',
+        text: 'Raccontate una barzelletta a un passante (con il suo consenso) e inviate un breve video come testimonianza.'
+      },
+      2: {
+        title: "Video — Gran Finale d'Opera (2×)",
+        text: "Davanti al Teatro Verdi, mettete in scena con tutta la squadra un finale d'opera lirica esagerato e drammatico e inviate un video di 20 secondi."
+      },
+      3: {
+        title: 'Trova — Tre bandiere',
+        text: 'Lungo Riva Tre Novembre e le Rive nei dintorni di Palazzo Carciotti (hotel, edifici, navi o consolati), trovate 3 bandiere diverse (non valgono quella italiana e quella europea) e inviate 3 foto distinte o un collage con la squadra visibile in ciascuna.'
+      },
+      4: {
+        title: 'Prova Fisica — 25 gradini su un piede',
+        text: '3 volontari della squadra salgono 25 gradini della scalinata saltando su un piede solo; inviate un video come testimonianza.'
+      },
+      5: {
+        title: 'Trova — Il poeta che cammina',
+        text: 'Trovate la statua di Umberto Saba e inviate una foto di squadra in stile Abbey Road, camminando tutti in fila dietro di lui nella stessa postura.'
+      },
+      6: {
+        title: 'Indovinello',
+        text: '«Greco e Goretti le adoro, e sono pure parte del mio lavoro. Di tutto il gruppo ho buona conoscenza, ma con due pure convivenza. Chi sono?»\n\nInviate la risposta con un breve video davanti a Palazzo Gopcevich.'
+      },
+      7: {
+        title: "Trova — L'Alabarda di Trieste",
+        text: "Nei dintorni dell'Arco di Riccardo e della Città Vecchia trovate lo stemma dell'Alabarda (simbolo di Trieste) e inviate una foto con la squadra visibile."
+      },
+      8: {
+        title: 'Prova Fisica — In equilibrio',
+        text: 'Riprendete almeno 2 membri della squadra che rimangono in equilibrio su un piede per 2 minuti. Possono provare tutti allo stesso tempo ma almeno 2 membri devono riuscire a completare la sfida.'
+      },
+      9: {
+        title: 'Indovinello',
+        text: "«Vivere a Trieste sarebbe un ardimento perché il mio cruccio è il riscaldamento; se la bora a Goretti soffiasse forte, per le bollette sentirei vicina la morte. Chi sono?»\n\nInviate la risposta con un breve video davanti all'Acquario Marino."
+      },
+      10: {
+        title: 'Trova — Sulle tracce di Joyce',
+        text: 'Trovate un riferimento a James Joyce sui muri esterni della chiesa e inviate una foto conlla squadra visibile.'
+      },
+      11: {
+        title: 'Video — Spot arredo urbano',
+        text: 'Scegliete un oggetto di arredo urbano del largo o del corso (panchina, lampione, fontanella o cestino) e inviate un video spot di 30 secondi vendendolo come pezzo di design di lusso.'
+      },
+      12: {
+        title: 'Prova Fisica — Sedia al muro',
+        text: 'Riprendete almeno un membro della squadra che rimane in squat isometrico (sedia al muro) per 90 secondi. Possono provare tutti allo stesso tempo ma almeno un membro deve riuscire a completare la sfida.'
+      },
+      13: {
+        title: 'START — Prova Iniziale al Via',
+        text: 'Osservate la Fontana dei Quattro Continenti davanti al Municipio: quale dei 5 continenti abitati manca? Inviate un breve video in cui mimate una caratteristica del continente mancante.'
+      },
+      14: {
+        title: 'Speciale — Auguri a Don Pino (2×)',
+        text: 'Chiedete gentilmente a un passante (con il suo consenso) di augurare «Buon Anno Don Pino!» e inviate un video di 5 secondi in cui sia visibile tutta la squadra.'
+      },
+      15: {
+        title: 'Indovinello',
+        text: '«Mi piace indossare il capello, tra i miei colleghi mi ritengo il più bello. Di filosofi ne conosco a fiotti, sono …»\n\nInviate la risposta con un breve video davanti alla Basilica di San Silvestro.'
+      },
+      16: {
+        title: 'Prova Fisica — Bottle Flip',
+        text: 'Riprendete 2 bottle flip consecutive (in un unico video senza tagli) davanti o dentro la galleria'
+      },
+      17: {
+        title: 'Indovinello',
+        text: '«Sulla Bibbia sono molto preparato, anche se da qualcuno non vengo molto ascoltato… che cultura che si perde! Ho il nome di un sempreverde.  Chi sono?»\n\nInviate la risposta con un breve video davanti al Tempio di San Spiridione.'
+      },
+      18: {
+        title: 'Video — Presepe vivente',
+        text: 'Davanti alla chiesa, mettete in scena un presepe vivente con tutta la squadra (assegnando tutti i ruoli!) e inviate un breve video.'
+      },
+      19: {
+        title: 'Foto — Parola con il corpo',
+        text: 'Davanti al Teatro Romano, componete la parola «SOFFIO» con i vostri corpi e inviate una foto di squadra.'
+      },
+      20: {
+        title: 'Video — Sfida silenziosa della Biblioteca (2×)',
+        text: 'Davanti alla Biblioteca Civica, mimate il titolo di un libro in silenzio affinché la giuria lo indovini e inviate un breve video.'
+      },
+      21: {
+        title: 'Video — Slogan di Cavana',
+        text: "Davanti a un'insegna storica di Piazza Cavana, inventate uno slogan per il negozio (es. «Sushi Yo, oggi mangio un bel po'!») e inviate un breve video di tutta la squadra mentre lo espone."
+      },
+      22: {
+        title: 'Trova — Lettura col poeta',
+        text: 'Trovate la statua di un famoso poeta in Piazza della Borsa e inviate una foto di squadra mentre fate finta di leggere un libro insieme a lui.'
+      },
+      23: {
+        title: 'Indovinello',
+        text: '«A tanti di voi son stato spesso affianco, da tempo in capo son bello bianco, di solito in gita sto in fondo, tanto che a volte con altri gruppi mi confondo. Chi sono?»\n\nInviate la risposta con un breve video davanti alla Chiesa della Beata Vergine del Soccorso.'
+      },
+      24: {
+        title: 'Foto — Bora sul Molo',
+        text: 'Raggiungete la Rosa dei Venti in fondo al Molo Audace e inviate una foto di squadra simulando che soffi una forte bora.'
+      },
+      25: {
+        title: 'Prova Fisica —Staffetta',
+        text: 'Tutti i membri della squadra devono attraversare il ponte da lampione a lampione e tornare in dietro uno alla volta. Testimoniate con un video.'
+      }
+    };
 
     const isVerifyMode = new URLSearchParams(window.location.search).get('verify') === '1';
     const state = {
@@ -582,11 +675,11 @@
     let infoWindow = null;
     let AdvancedMarkerElementCtor = null;
     let PolylineCtor = null;
-    let CircleCtor = null;
     let LatLngBoundsCtor = null;
     let activeMarkers = [];
+    const markersById = new Map();
+    const badgesById = new Map();
     let activePolyline = null;
-    let radiusCircle = null;
     let userMarker = null;
 
     function showBanner(html) {
@@ -643,13 +736,11 @@
     function clearMapOverlays() {
       for (const m of activeMarkers) m.map = null;
       activeMarkers = [];
+      markersById.clear();
+      badgesById.clear();
       if (activePolyline) {
         activePolyline.setMap(null);
         activePolyline = null;
-      }
-      if (radiusCircle) {
-        radiusCircle.setMap(null);
-        radiusCircle = null;
       }
     }
 
@@ -663,18 +754,21 @@
       return 2 * 6371000 * Math.asin(Math.sqrt(h));
     }
 
-    // Calcola esattamente l'ordine più breve (zero zig-zag) tra le 5 tappe della cinquina (5! = 120 combinazioni, <0.1ms)
+    // Calcola esattamente l'ordine più breve partendo SEMPRE da #13 (START), anche se non fa parte della cinquina (5! = 120 combinazioni, <0.1ms)
     function orderStopsShortestPath(stops, startStop) {
-      if (stops.length <= 1) return stops;
-      const hasStart = startStop && stops.some((s) => s.id === startStop.id);
-      const toPermute = hasStart ? stops.filter((s) => s.id !== startStop.id) : stops;
+      if (stops.length === 0) return [];
+      const hasValidStart = startStop && typeof startStop.lat === 'number' && typeof startStop.lng === 'number';
+      if (stops.length === 1) {
+        return hasValidStart && stops[0].id !== startStop.id ? [startStop, stops[0]] : stops;
+      }
+      const toPermute = hasValidStart ? stops.filter((s) => s.id !== startStop.id) : stops;
 
       let bestOrder = null;
       let bestDist = Infinity;
 
       function permute(arr, idx) {
         if (idx === arr.length) {
-          const seq = hasStart ? [startStop, ...arr] : arr;
+          const seq = hasValidStart ? [startStop, ...arr] : arr;
           let d = 0;
           for (let i = 0; i < seq.length - 1; i++) {
             d += haversineMeters(seq[i], seq[i + 1]);
@@ -693,14 +787,81 @@
       }
 
       permute(toPermute.slice(), 0);
-
-      // Se la cinquina non contiene la partenza, orienta il percorso partendo dalla tappa più vicina a Piazza Unità
-      if (!hasStart && bestOrder && startStop && typeof startStop.lat === 'number') {
-        const dFirst = haversineMeters(startStop, bestOrder[0]);
-        const dLast = haversineMeters(startStop, bestOrder[bestOrder.length - 1]);
-        if (dLast < dFirst) bestOrder.reverse();
-      }
       return bestOrder || stops;
+    }
+
+    function updateMarkerStyles() {
+      const activeLine = BINGO_LINES.find((l) => l.id === state.selectedLineId) || null;
+      const activeSet = new Set(activeLine ? activeLine.indices.map((i) => STOPS[i].id) : []);
+
+      for (const s of STOPS) {
+        const marker = markersById.get(s.id);
+        const el = badgesById.get(s.id);
+        if (!marker || !el) continue;
+
+        const isSel = s.id === state.selectedStopId;
+        const inLine = activeSet.has(s.id);
+        const dimmed = activeLine && !inLine && !isSel && !s.isStart;
+
+        el.style.opacity = dimmed ? '0.32' : '1';
+        el.style.transform = isSel ? 'scale(1.18)' : '';
+        marker.zIndex = isSel ? 300 : ((inLine || s.isStart) ? 200 : 10);
+      }
+    }
+
+    function openStopInfoWindow(stopId) {
+      if (!infoWindow || !map) return;
+      const s = STOPS.find((st) => st.id === stopId);
+      const marker = markersById.get(stopId);
+      if (!s || !marker) return;
+
+      const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=walking`;
+      const content = document.createElement('div');
+      content.style.cssText = 'font-family:system-ui,sans-serif;max-width:250px;';
+
+      const headerRow = document.createElement('div');
+      headerRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;';
+      const metaSpan = document.createElement('span');
+      metaSpan.style.cssText = 'font-size:11px;font-weight:700;color:#475569;';
+      metaSpan.textContent = s.isStart ? '★ PARTENZA E ARRIVO' : `Riga ${s.r} Col. ${s.c}`;
+      headerRow.appendChild(metaSpan);
+
+      if (s.m === 2) {
+        const badge2x = document.createElement('span');
+        badge2x.style.cssText = 'display:inline-flex;align-items:center;padding:2px 6px;border-radius:6px;background:#9333ea;color:#ffffff;font-size:10px;font-weight:800;line-height:1.1;';
+        badge2x.textContent = '2×';
+        headerRow.appendChild(badge2x);
+      }
+
+      const titleEl = document.createElement('div');
+      titleEl.style.cssText = 'font-size:14px;font-weight:800;color:#0f172a;margin:4px 0 0;';
+      titleEl.textContent = `#${s.id} ${s.name}`;
+
+      const btnRow = document.createElement('div');
+      btnRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;';
+
+      const challengeBtn = document.createElement('button');
+      challengeBtn.type = 'button';
+      challengeBtn.style.cssText = 'padding:5px 10px;border-radius:8px;background:#0f172a;color:#ffffff;font-size:11px;font-weight:700;border:none;cursor:pointer;';
+      challengeBtn.textContent = 'Testo challenge';
+      challengeBtn.addEventListener('click', () => openChallengeModal(s.id));
+
+      const navLink = document.createElement('a');
+      navLink.href = navUrl;
+      navLink.target = '_blank';
+      navLink.rel = 'noopener';
+      navLink.style.cssText = 'display:inline-block;padding:5px 10px;border-radius:8px;background:#4f46e5;color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;';
+      navLink.textContent = 'Indicazioni a piedi ↗';
+
+      btnRow.appendChild(challengeBtn);
+      btnRow.appendChild(navLink);
+
+      content.appendChild(headerRow);
+      content.appendChild(titleEl);
+      content.appendChild(btnRow);
+
+      infoWindow.setContent(content);
+      infoWindow.open({ anchor: marker, map });
     }
 
     function renderMapOverlays() {
@@ -708,20 +869,6 @@
       clearMapOverlays();
 
       const startStop = STOPS.find((s) => s.isStart);
-      if (startStop && typeof startStop.lat === 'number' && CircleCtor) {
-        radiusCircle = new CircleCtor({
-          map,
-          center: { lat: startStop.lat, lng: startStop.lng },
-          radius: 500,
-          clickable: false,
-          strokeColor: '#059669',
-          strokeOpacity: 0,
-          strokeWeight: 0,
-          fillColor: '#10b981',
-          fillOpacity: 0
-        });
-      }
-
       const activeLine = BINGO_LINES.find((l) => l.id === state.selectedLineId) || null;
       const activeSet = new Set(activeLine ? activeLine.indices.map((i) => STOPS[i].id) : []);
       const orderMap = new Map();
@@ -731,7 +878,9 @@
           .map((i) => STOPS[i])
           .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number');
         const ordered = orderStopsShortestPath(validStops, startStop);
-        ordered.forEach((s, idx) => orderMap.set(s.id, idx + 1));
+        const startInLine = startStop && activeSet.has(startStop.id);
+        const numberedStops = (startInLine || !startStop) ? ordered : ordered.slice(1);
+        numberedStops.forEach((s, idx) => orderMap.set(s.id, idx + 1));
 
         if (ordered.length >= 2) {
           activePolyline = new PolylineCtor({
@@ -749,7 +898,7 @@
         if (typeof s.lat !== 'number' || typeof s.lng !== 'number') continue;
         const isSel = s.id === state.selectedStopId;
         const inLine = activeSet.has(s.id);
-        const dimmed = activeLine && !inLine && !isSel;
+        const dimmed = activeLine && !inLine && !isSel && !s.isStart;
 
         const el = document.createElement('div');
         el.className = `pin-badge ${s.isStart ? 'pin-badge-start' : ''} ${s.m === 2 ? 'pin-badge-2x' : ''}`;
@@ -770,42 +919,52 @@
         const marker = new AdvancedMarkerElementCtor({
           map,
           position: { lat: s.lat, lng: s.lng },
-          title: `#${s.id} ${s.name}`
+          title: `#${s.id} ${s.name}`,
+          zIndex: isSel ? 300 : ((inLine || s.isStart) ? 200 : 10)
         });
         marker.append(el);
 
-        marker.addListener('click', () => {
+        marker.addListener('gmp-click', () => {
           state.selectedStopId = s.id;
-          const navUrl = `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=walking`;
-          infoWindow.setContent(`
-            <div style="font-family:system-ui,sans-serif;max-width:230px;">
-              <div style="font-size:11px;font-weight:700;color:#475569;">${s.isStart ? '★ PARTENZA E ARRIVO' : `Riga ${s.r} Col. ${s.c} • Zona ${s.z}${s.m === 2 ? ' • 2× PUNTI' : ''}`}</div>
-              <div style="font-size:14px;font-weight:800;color:#0f172a;margin:3px 0;">#${s.id} ${s.name}</div>
-              <a href="${navUrl}" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;padding:5px 10px;border-radius:8px;background:#4f46e5;color:#ffffff;font-size:11px;font-weight:700;text-decoration:none;">
-                Indicazioni a piedi ↗
-              </a>
-            </div>
-          `);
-          infoWindow.open({ anchor: marker, map });
+          updateMarkerStyles();
+          openStopInfoWindow(s.id);
           renderSidebar();
         });
 
         activeMarkers.push(marker);
+        markersById.set(s.id, marker);
+        badgesById.set(s.id, el);
       }
     }
 
-    function renderSidebar() {
-      // Legenda
-      document.getElementById('zone-legend').innerHTML = Object.entries(ZONES)
-        .filter(([k]) => k !== 'START')
-        .map(([k, z]) => `
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-semibold">
-            <span class="w-2.5 h-2.5 rounded-full" style="background:${z.color}"></span>
-            <span>${k}: ${z.name}</span>
-          </span>
-        `).join('') +
-        '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 font-bold border border-purple-200">Anello viola = 2×</span>';
+    function openChallengeModal(stopId) {
+      const s = STOPS.find((st) => st.id === stopId);
+      if (!s) return;
+      const ch = CHALLENGES[s.id] || {
+        title: `Prova #${s.id}`,
+        text: 'Testo della challenge non ancora inserito.'
+      };
+      const hasCoords = typeof s.lat === 'number' && typeof s.lng === 'number';
+      const navUrl = hasCoords
+        ? `https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}&travelmode=walking`
+        : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.query)}`;
 
+      document.getElementById('challenge-modal-meta').textContent = s.isStart
+        ? '★ PARTENZA E ARRIVO (R3C3)'
+        : `#${s.id} • Riga ${s.r} Col. ${s.c}`;
+      document.getElementById('challenge-modal-2x').classList.toggle('hidden', s.m !== 2);
+      document.getElementById('challenge-modal-place').textContent = `#${s.id} ${s.name}`;
+      document.getElementById('challenge-modal-title').textContent = ch.title;
+      document.getElementById('challenge-modal-text').textContent = ch.text;
+      document.getElementById('challenge-modal-nav').href = navUrl;
+      document.getElementById('challenge-modal').classList.remove('hidden');
+    }
+
+    function closeChallengeModal() {
+      document.getElementById('challenge-modal').classList.add('hidden');
+    }
+
+    function renderSidebar() {
       // Pulsanti 12 Cinquine
       const lb = document.getElementById('line-buttons');
       lb.innerHTML = '';
@@ -819,13 +978,36 @@
         btn.textContent = l.short;
         btn.addEventListener('click', () => {
           state.selectedLineId = sel ? null : l.id;
+          if (infoWindow) infoWindow.close();
           renderAll();
         });
         lb.appendChild(btn);
       }
 
-      // Tabellone 5x5
+      // Stima distanza della cinquina selezionata
+      const distBox = document.getElementById('line-distance-box');
       const activeLine = BINGO_LINES.find((l) => l.id === state.selectedLineId) || null;
+      const startStop = STOPS.find((s) => s.isStart);
+      if (activeLine) {
+        const validStops = activeLine.indices
+          .map((i) => STOPS[i])
+          .filter((s) => typeof s.lat === 'number' && typeof s.lng === 'number');
+        const ordered = orderStopsShortestPath(validStops, startStop);
+        let airMeters = 0;
+        for (let i = 0; i < ordered.length - 1; i++) {
+          airMeters += haversineMeters(ordered[i], ordered[i + 1]);
+        }
+        const walkKm = (airMeters * 1.35) / 1000;
+        const walkMin = Math.round((walkKm / 4.3) * 60);
+        distBox.classList.remove('hidden');
+        distBox.innerHTML = ordered.length >= 2
+          ? `<span class="font-extrabold">${activeLine.label}</span><span>Da ★ Partenza: <strong>~${walkKm.toFixed(2)} km</strong> • <strong>~${walkMin} min</strong> a piedi</span>`
+          : `<span class="font-extrabold">${activeLine.label}</span><span>Coordinate non ancora caricate</span>`;
+      } else {
+        distBox.classList.add('hidden');
+      }
+
+      // Tabellone 5x5
       const activeSet = new Set(activeLine ? activeLine.indices.map((i) => STOPS[i].id) : []);
       const mb = document.getElementById('mini-board');
       mb.innerHTML = '';
@@ -840,8 +1022,8 @@
         }`;
         btn.innerHTML = `
           <div class="flex items-center justify-between text-[10px] leading-none">
-            <span class="font-extrabold" style="color:${ZONES[s.z].color}">${s.isStart ? '★' : s.z}</span>
-            <span class="${s.m === 2 ? 'text-purple-700 font-extrabold' : 'text-slate-400 font-semibold'}">${s.m === 2 ? '2×' : '#' + s.id}</span>
+            <span class="font-extrabold ${s.isStart ? 'text-amber-600' : 'text-slate-600'}">${s.isStart ? '★ #13' : '#' + s.id}</span>
+            ${s.m === 2 ? '<span class="bg-purple-600 text-white px-1.5 py-0.5 rounded font-extrabold">2×</span>' : ''}
           </div>
           <div class="text-[11px] font-semibold text-slate-800 truncate">${s.short}</div>
         `;
@@ -851,7 +1033,9 @@
             map.panTo({ lat: s.lat, lng: s.lng });
             map.setZoom(17);
           }
-          renderAll();
+          updateMarkerStyles();
+          openStopInfoWindow(s.id);
+          renderSidebar();
         });
         mb.appendChild(btn);
       }
@@ -859,24 +1043,37 @@
       // Scheda tappa selezionata
       const sel = STOPS.find((s) => s.id === state.selectedStopId) || STOPS[12];
       const hasCoords = typeof sel.lat === 'number' && typeof sel.lng === 'number';
+      const distFromStart = (hasCoords && startStop && typeof startStop.lat === 'number' && !sel.isStart)
+        ? Math.round(haversineMeters(startStop, sel))
+        : null;
       const navUrl = hasCoords
         ? `https://www.google.com/maps/dir/?api=1&destination=${sel.lat},${sel.lng}&travelmode=walking`
         : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(sel.query)}`;
 
       document.getElementById('stop-card').innerHTML = `
-        <div class="flex items-start justify-between gap-2">
+        <div class="space-y-2.5">
           <div>
-            <span class="font-bold" style="color:${ZONES[sel.z].color}">
-              ${sel.isStart ? '★ PARTENZA E ARRIVO (R3C3)' : `Riga ${sel.r} Col. ${sel.c} • Zona ${sel.z} (${ZONES[sel.z].name})${sel.m === 2 ? ' • 2× Punti' : ''}`}
-            </span>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-bold" style="color:${ZONES[sel.z].color}">
+                ${sel.isStart ? '★ PARTENZA E ARRIVO (R3C3)' : `Riga ${sel.r} Col. ${sel.c}${distFromStart !== null ? ` • ~${distFromStart} m da P.zza Unità` : ''}`}
+              </span>
+              ${sel.m === 2 ? '<span class="inline-flex items-center bg-purple-600 text-white px-1.5 py-0.5 rounded font-extrabold text-[10px] leading-none">2×</span>' : ''}
+            </div>
             <div class="text-sm font-extrabold text-slate-900 mt-0.5">#${sel.id} ${sel.name}</div>
           </div>
-          <a href="${navUrl}" target="_blank" rel="noopener"
-            class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition">
-            Vai a piedi ↗
-          </a>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-open-challenge" type="button"
+              class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition">
+              Testo challenge
+            </button>
+            <a href="${navUrl}" target="_blank" rel="noopener"
+              class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0 transition">
+              Vai a piedi ↗
+            </a>
+          </div>
         </div>
       `;
+      document.getElementById('btn-open-challenge')?.addEventListener('click', () => openChallengeModal(sel.id));
     }
 
     function renderAll() {
@@ -940,7 +1137,7 @@
 
       try {
         await loadGoogleMapsBootstrap(GOOGLE_MAPS_API_KEY);
-        const [{ Map, InfoWindow, Polyline, Circle }, { AdvancedMarkerElement }, { LatLngBounds }] = await Promise.all([
+        const [{ Map, InfoWindow, Polyline }, { AdvancedMarkerElement }, { LatLngBounds }] = await Promise.all([
           google.maps.importLibrary('maps'),
           google.maps.importLibrary('marker'),
           google.maps.importLibrary('core')
@@ -948,7 +1145,6 @@
 
         AdvancedMarkerElementCtor = AdvancedMarkerElement;
         PolylineCtor = Polyline;
-        CircleCtor = Circle;
         LatLngBoundsCtor = LatLngBounds;
 
         map = new Map(document.getElementById('map'), {
@@ -973,33 +1169,62 @@
     // Eventi UI giocatore
     document.getElementById('btn-clear-line').addEventListener('click', () => {
       state.selectedLineId = null;
+      if (infoWindow) infoWindow.close();
       renderAll();
     });
 
     document.getElementById('btn-fit-all').addEventListener('click', fitMapToStops);
 
     document.getElementById('btn-locate-me').addEventListener('click', () => {
-      if (!navigator.geolocation || !map || !AdvancedMarkerElementCtor) return;
+      const btn = document.getElementById('btn-locate-me');
+      if (!navigator.geolocation) {
+        alert('Geolocalizzazione non supportata da questo browser.');
+        return;
+      }
+      if (!map || !AdvancedMarkerElementCtor) return;
+      btn.disabled = true;
+      btn.textContent = '📍 Ricerca GPS…';
       navigator.geolocation.getCurrentPosition(
         (pos) => {
+          btn.disabled = false;
+          btn.textContent = '📍 La mia posizione';
           const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
           if (userMarker) userMarker.map = null;
           const dot = document.createElement('div');
           dot.className = 'pin-user-dot';
-          userMarker = new AdvancedMarkerElementCtor({ map, position: coords, title: 'La tua posizione' });
+          userMarker = new AdvancedMarkerElementCtor({ map, position: coords, title: 'La tua posizione', zIndex: 400 });
           userMarker.append(dot);
           map.panTo(coords);
           map.setZoom(17);
         },
-        () => alert('Attiva la geolocalizzazione sul telefono per vedere dove ti trovi.')
+        () => {
+          btn.disabled = false;
+          btn.textContent = '📍 La mia posizione';
+          alert('Attiva la geolocalizzazione sul telefono e consenti l\'accesso alla posizione per vedere dove ti trovi.');
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
       );
+    });
+
+    document.getElementById('challenge-modal-close')?.addEventListener('click', closeChallengeModal);
+    document.getElementById('challenge-modal-close-btn')?.addEventListener('click', closeChallengeModal);
+    document.getElementById('challenge-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'challenge-modal') closeChallengeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeChallengeModal();
     });
 
     document.getElementById('btn-run-verify')?.addEventListener('click', runOneTimeVerification);
     document.getElementById('btn-copy-stops')?.addEventListener('click', async () => {
       const code = 'const STOPS = ' + JSON.stringify(STOPS, null, 2) + ';';
-      await navigator.clipboard.writeText(code);
-      document.getElementById('verify-status').textContent = '✓ Blocco STOPS copiato negli appunti! Sostituiscilo nel file index.html e carica su GitHub Pages.';
+      try {
+        await navigator.clipboard.writeText(code);
+        document.getElementById('verify-status').textContent = '✓ Blocco STOPS copiato negli appunti! Sostituiscilo nel file index.html e carica su GitHub Pages.';
+      } catch {
+        document.getElementById('verify-status').textContent = 'Copia automatica bloccata dal browser: apri la console per copiare STOPS.';
+        console.log(code);
+      }
     });
 
     init();
