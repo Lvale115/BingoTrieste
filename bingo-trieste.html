@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Bingo Trieste Challenge — Dashboard Giudici</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.3rem;
+    }
+    @media (min-width: 640px) {
+      .bingo-grid { gap: 0.45rem; }
+    }
+    .mini-5x5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.2rem;
+    }
+    .cell-cinquina {
+      box-shadow: 0 0 0 2px #f59e0b inset;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Header compatto + Timer 1h 15 -->
+  <header class="bg-gradient-to-r from-slate-900 via-indigo-900 to-blue-900 text-white shadow">
+    <div class="max-w-6xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 leading-none">Dashboard Giudici</div>
+        <h1 class="text-sm sm:text-lg font-extrabold truncate leading-tight">Bingo Trieste Challenge</h1>
+      </div>
+
+      <!-- Timer compatto -->
+      <div class="flex items-center gap-1.5 bg-white/10 border border-white/15 rounded-xl px-2.5 py-1.5 shrink-0">
+        <div class="text-right">
+          <div id="timer-display" class="text-base sm:text-xl font-mono font-extrabold leading-none">75:00</div>
+          <div id="timer-alert-badge" class="hidden text-[9px] font-extrabold leading-tight mt-0.5"></div>
+        </div>
+        <button id="btn-timer-toggle" type="button" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] font-extrabold transition">▶</button>
+        <button id="btn-timer-reset" type="button" title="Reset timer" class="px-2 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold transition">↺</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Classifica Live 4 Squadre (2x2 ultra-compatta su mobile, funge anche da selettore squadra!) -->
+  <section class="bg-white border-b border-slate-200 shadow-sm">
+    <div id="scoreboard-grid" class="max-w-6xl mx-auto px-2.5 py-2 grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2.5"></div>
+  </section>
+
+  <!-- Barra Tab Compatta Sticky -->
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-6xl mx-auto px-2 py-1.5 grid grid-cols-4 gap-1">
+      <button data-tab="tabellone" class="tab-btn py-1.5 rounded-lg text-xs font-extrabold text-center transition">Tabellone</button>
+      <button data-tab="matrice" class="tab-btn py-1.5 rounded-lg text-xs font-extrabold text-center transition">Matrice</button>
+      <button data-tab="cronologia" class="tab-btn py-1.5 rounded-lg text-xs font-extrabold text-center transition">Log</button>
+      <button data-tab="impostazioni" class="tab-btn py-1.5 rounded-lg text-xs font-extrabold text-center transition">⚙ Impost.</button>
+    </div>
+  </nav>
+
+  <!-- Toast -->
+  <div id="toast-box" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white px-4 py-2 rounded-xl shadow-xl text-xs font-bold whitespace-nowrap"></div>
+
+  <!-- Contenuto Principale -->
+  <main class="max-w-6xl w-full mx-auto px-2.5 sm:px-4 py-2.5 sm:py-4 flex-1 space-y-2.5 sm:space-y-3">
+
+    <!-- TAB 1: TABELLONE 5x5 GIUDICI -->
+    <section id="tab-tabellone" class="tab-panel space-y-2.5">
+
+      <!-- Barra Compatta Squadra Attiva: Via (#13) + Ritardo (step 1) + Dettagli -->
+      <div class="bg-white rounded-xl border border-slate-200 px-2.5 py-2 shadow-sm space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Posizione al Via (#13) -->
+          <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-300 rounded-lg px-2 py-1">
+            <label for="start-rank-select" class="text-[11px] font-extrabold text-amber-900 whitespace-nowrap">★ Via:</label>
+            <select id="start-rank-select" class="text-[11px] font-bold text-slate-900 bg-transparent focus:outline-none"></select>
+          </div>
+
+          <!-- Penalità Ritardo (step di 1 pt!) -->
+          <div class="flex items-center gap-1 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1">
+            <span class="text-[11px] font-extrabold text-rose-900 whitespace-nowrap">Ritardo:</span>
+            <button id="btn-late-minus" type="button" aria-label="Riduci penalità di 1" class="w-6 h-6 rounded bg-white border border-rose-300 text-rose-700 font-extrabold text-xs leading-none active:bg-rose-100">−</button>
+            <span id="late-penalty-label" class="text-[11px] font-extrabold text-rose-800 min-w-[38px] text-center">0 pt</span>
+            <button id="btn-late-plus" type="button" aria-label="Aumenta penalità di 1" class="w-6 h-6 rounded bg-white border border-rose-300 text-rose-700 font-extrabold text-xs leading-none active:bg-rose-100">+</button>
+          </div>
+
+          <button id="btn-toggle-details" type="button" class="text-[11px] font-bold text-indigo-600 hover:underline px-1">
+            Dettagli ▾
+          </button>
+        </div>
+
+        <!-- Dettaglio Punteggio (collassabile su mobile per risparmiare spazio) -->
+        <div id="active-team-breakdown" class="hidden pt-2 border-t border-slate-100 text-[11px] text-slate-700 flex flex-wrap gap-x-3 gap-y-1"></div>
+      </div>
+
+      <!-- Griglia 5x5 compatta e tattile -->
+      <div id="bingo-grid" class="bingo-grid"></div>
+    </section>
+
+    <!-- TAB 2: MATRICE 4 SQUADRE + 4 MINI-TABELLONI -->
+    <section id="tab-matrice" class="tab-panel hidden space-y-3">
+      <div id="four-mini-boards" class="grid grid-cols-2 lg:grid-cols-4 gap-2"></div>
+
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">
+        <table class="w-full text-[11px] sm:text-xs text-left border-collapse">
+          <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+            <tr id="matrix-head-row"></tr>
+          </thead>
+          <tbody id="matrix-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: CRONOLOGIA & SPAREGGIO -->
+    <section id="tab-cronologia" class="tab-panel hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+        <div class="lg:col-span-2 bg-white rounded-xl border border-slate-200 p-3 shadow-sm space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs sm:text-sm font-extrabold text-slate-900">Registro Prove Validate (Spareggio)</h2>
+            <span class="text-[11px] text-slate-500">Più recenti in alto</span>
+          </div>
+          <div id="log-list" class="divide-y divide-slate-100 text-xs max-h-[60vh] overflow-y-auto"></div>
+        </div>
+        <div class="bg-white rounded-xl border border-slate-200 p-3 shadow-sm space-y-2 text-xs text-slate-700">
+          <h2 class="text-xs sm:text-sm font-extrabold text-slate-900">Regole Rapide Giudici</h2>
+          <ul id="rules-summary-list" class="list-disc pl-4 space-y-1 text-[11px]"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: IMPOSTAZIONI (Tempo, Nomi Squadre, Punteggi, 2x, Backup) -->
+    <section id="tab-impostazioni" class="tab-panel hidden space-y-3">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+
+        <!-- Nomi Squadre + Durata -->
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900">Squadre &amp; Tempo di Gioco</h2>
+          <div id="settings-teams-grid" class="grid grid-cols-2 gap-2"></div>
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">
+            <div>
+              <label for="cfg-duration" class="block text-[11px] font-bold text-slate-600 mb-1">Durata partita (min)</label>
+              <input id="cfg-duration" type="number" min="10" max="240" class="w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
+            </div>
+            <div class="flex items-end">
+              <button id="btn-apply-duration" type="button" class="w-full px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+                Applica al Timer
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Parametri Punteggio -->
+        <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm space-y-3">
+          <h2 class="text-sm font-extrabold text-slate-900">Parametri Punteggio</h2>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+            <div>
+              <label for="cfg-base-pts" class="block text-[11px] font-bold text-slate-600 mb-1">Casella base</label>
+              <input id="cfg-base-pts" type="number" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label for="cfg-2x-pts" class="block text-[11px] font-bold text-purple-700 mb-1">Casella 2×</label>
+              <input id="cfg-2x-pts" type="number" class="w-full border border-purple-300 rounded-lg px-2 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label for="cfg-cinquina-pts" class="block text-[11px] font-bold text-slate-600 mb-1">Cinquina</label>
+              <input id="cfg-cinquina-pts" type="number" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label for="cfg-bonus-every" class="block text-[11px] font-bold text-slate-600 mb-1">Bonus ogni N prove</label>
+              <input id="cfg-bonus-every" type="number" min="1" max="10" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label for="cfg-bonus-pts" class="block text-[11px] font-bold text-slate-600 mb-1">Punti Bonus N</label>
+              <input id="cfg-bonus-pts" type="number" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
+            </div>
+            <div>
+              <label for="cfg-quality-max" class="block text-[11px] font-bold text-slate-600 mb-1">Qualità (±max)</label>
+              <input id="cfg-quality-max" type="number" min="1" max="10" class="w-full border border-slate-300 rounded-lg px-2 py-1.5 font-bold" />
+            </div>
+          </div>
+
+          <label class="flex items-center gap-2 text-xs font-semibold text-slate-700 pt-1">
+            <input id="cfg-exclude-cinquina-bonus" type="checkbox" class="accent-indigo-600 w-4 h-4" />
+            <span>Escludi le caselle in cinquina dal bonus ogni N prove</span>
+          </label>
+
+          <div class="pt-2 border-t border-slate-100">
+            <div class="text-[11px] font-bold text-amber-900 mb-1">Punti al Via (#13) — 1ª / 2ª / 3ª / 4ª</div>
+            <div class="grid grid-cols-4 gap-1.5">
+              <input id="cfg-start-1" type="number" class="border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-center" />
+              <input id="cfg-start-2" type="number" class="border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-center" />
+              <input id="cfg-start-3" type="number" class="border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-center" />
+              <input id="cfg-start-4" type="number" class="border border-amber-300 rounded-lg px-2 py-1 text-xs font-bold text-center" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Selettore visuale caselle 2x -->
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Scegli le Caselle <span class="px-1.5 py-0.5 rounded bg-purple-600 text-white text-xs">2×</span></h2>
+            <p class="text-[11px] text-slate-500">Tocca una tappa per attivare o disattivare il punteggio doppio.</p>
+          </div>
+          <span id="settings-2x-count" class="text-xs font-extrabold text-purple-700"></span>
+        </div>
+        <div id="settings-2x-grid" class="bingo-grid"></div>
+      </div>
+
+      <!-- Backup & Reset -->
+      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-export-json" type="button" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">Esporta Backup JSON</button>
+          <label class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold cursor-pointer transition">
+            Importa Backup JSON
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button id="btn-reset-settings" type="button" class="px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-bold transition">Ripristina Default</button>
+          <button id="btn-reset-all" type="button" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">Azzera Partita</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom-Sheet / Modal Valutazione Casella (ottimizzato per pollice su smartphone) -->
+  <div id="eval-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 shadow-2xl space-y-3">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="modal-team-badge" class="text-[11px] font-extrabold px-2 py-0.5 rounded-full text-white"></span>
+            <span id="modal-stop-num" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700"></span>
+            <span id="modal-2x-badge" class="hidden text-[11px] font-extrabold px-2 py-0.5 rounded-md bg-purple-600 text-white">2×</span>
+          </div>
+          <h3 id="modal-place" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1 leading-snug"></h3>
+          <p id="modal-ch-title" class="text-xs font-bold text-indigo-700"></p>
+        </div>
+        <button id="modal-close-x" type="button" class="text-slate-400 hover:text-slate-700 text-2xl leading-none font-bold px-1 shrink-0">&times;</button>
+      </div>
+
+      <!-- Testo della Challenge -->
+      <div id="modal-ch-text" class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-xs sm:text-sm text-slate-800 whitespace-pre-line leading-relaxed"></div>
+
+      <!-- Validazione rapida / Via #13 -->
+      <div id="modal-standard-toggle" class="flex items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+        <div>
+          <div class="text-xs font-extrabold text-slate-800">Stato prova</div>
+          <div id="modal-time-info" class="text-[11px] text-slate-500">Non ancora validata</div>
+        </div>
+        <button id="btn-modal-toggle-valid" type="button" class="px-4 py-2.5 rounded-xl text-xs font-extrabold transition"></button>
+      </div>
+
+      <div id="modal-start-rank-wrap" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-2.5 space-y-2">
+        <div class="text-xs font-extrabold text-amber-950">Posizione al Via (#13)</div>
+        <div id="modal-start-rank-btns" class="grid grid-cols-5 gap-1.5"></div>
+      </div>
+
+      <!-- Punteggio Qualità Giuria (bottoni grandi a 2 righe su mobile!) -->
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-extrabold text-slate-800">Qualità Giuria</span>
+          <span id="modal-quality-badge" class="text-xs font-extrabold px-2 py-0.5 rounded-lg bg-slate-100 text-slate-800">0 pt</span>
+        </div>
+        <div id="modal-quality-pills" class="grid grid-cols-6 sm:grid-cols-11 gap-1.5"></div>
+      </div>
+
+      <!-- Nota opzionale -->
+      <input id="modal-note" type="text" placeholder="Nota giudice (opzionale)..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs" />
+
+      <!-- Azioni principali -->
+      <div class="grid grid-cols-2 gap-2 pt-1">
+        <button id="btn-copy-wa" type="button" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition">
+          📋 Copia WhatsApp
+        </button>
+        <button id="modal-close-btn" type="button" class="py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+          Salva e Chiudi
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'bingo_trieste_giudici_v13';
+
+    const DEFAULT_TEAM_META = [
+      { id: 'bora', defaultName: 'Bora', bg: 'bg-blue-600', light: 'bg-blue-50', border: 'border-blue-500', text: 'text-blue-700' },
+      { id: 'alabarda', defaultName: 'Alabarda', bg: 'bg-rose-600', light: 'bg-rose-50', border: 'border-rose-500', text: 'text-rose-700' },
+      { id: 'faro', defaultName: 'Faro', bg: 'bg-emerald-600', light: 'bg-emerald-50', border: 'border-emerald-500', text: 'text-emerald-700' },
+      { id: 'molo', defaultName: 'Molo', bg: 'bg-purple-600', light: 'bg-purple-50', border: 'border-purple-500', text: 'text-purple-700' }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      durationMin: 75,
+      basePts: 10,
+      x2Pts: 20,
+      cinquinaPts: 30,
+      bonusEvery: 3,
+      bonusPts: 10,
+      excludeCinquinaFromBonus: true,
+      qualityMax: 5,
+      startPoints: [20, 15, 10, 5],
+      teamNames: { bora: 'Bora', alabarda: 'Alabarda', faro: 'Faro', molo: 'Molo' },
+      x2Ids: [1, 2, 14, 20]
+    };
+
+    const BINGO_LINES = [
+      { id: 'R1', label: 'Riga 1', ids: [1, 2, 3, 4, 5] },
+      { id: 'R2', label: 'Riga 2', ids: [6, 7, 8, 9, 10] },
+      { id: 'R3', label: 'Riga 3', ids: [11, 12, 13, 14, 15] },
+      { id: 'R4', label: 'Riga 4', ids: [16, 17, 18, 19, 20] },
+      { id: 'R5', label: 'Riga 5', ids: [21, 22, 23, 24, 25] },
+      { id: 'C1', label: 'Colonna 1', ids: [1, 6, 11, 16, 21] },
+      { id: 'C2', label: 'Colonna 2', ids: [2, 7, 12, 17, 22] },
+      { id: 'C3', label: 'Colonna 3', ids: [3, 8, 13, 18, 23] },
+      { id: 'C4', label: 'Colonna 4', ids: [4, 9, 14, 19, 24] },
+      { id: 'C5', label: 'Colonna 5', ids: [5, 10, 15, 20, 25] },
+      { id: 'D1', label: 'Diagonale ↘', ids: [1, 7, 13, 19, 25] },
+      { id: 'D2', label: 'Diagonale ↙', ids: [5, 9, 13, 17, 21] }
+    ];
+
+    const STOPS = [
+      { id: 1, name: 'Stazione Marittima (Molo Bersaglieri)', short: 'Staz. Maritt.', title: 'Speciale — Barzelletta al passante', text: 'Raccontate una barzelletta a un passante (con il suo consenso) e inviate un breve video come testimonianza.' },
+      { id: 2, name: 'Teatro Lirico Giuseppe Verdi', short: 'Teatro Verdi', title: "Video — Gran Finale d'Opera", text: "Davanti al Teatro Verdi, mettete in scena con tutta la squadra un finale d'opera lirica esagerato e drammatico e inviate un video di 20 secondi." },
+      { id: 3, name: 'Palazzo Carciotti', short: 'Carciotti', title: 'Trova — Tre bandiere', text: 'Lungo Riva Tre Novembre e le Rive nei dintorni di Palazzo Carciotti (hotel, edifici, navi o consolati), trovate 3 bandiere diverse (non valgono quella italiana e quella europea) e inviate 3 foto distinte o un collage con la squadra visibile in ciascuna.' },
+      { id: 4, name: "Scalinata delle Medaglie d'Oro", short: "Medaglie d'Oro", title: 'Prova Fisica — 25 gradini su un piede', text: '3 volontari della squadra salgono 25 gradini della scalinata saltando su un piede solo; inviate un video come testimonianza.' },
+      { id: 5, name: 'Statua di Umberto Saba', short: 'Statua Saba', title: 'Trova — Il poeta che cammina', text: 'Trovate la statua di Umberto Saba e inviate una foto di squadra in stile Abbey Road, camminando tutti in fila dietro di lui nella stessa postura.' },
+      { id: 6, name: 'Palazzo Gopcevich', short: 'Gopcevich', title: 'Indovinello', text: '«Greco e Goretti le adoro, e sono pure parte del mio lavoro. Di tutto il gruppo ho buona conoscenza, ma con due pure convivenza. Chi sono?»\n\nInviate la risposta con un breve video davanti a Palazzo Gopcevich.' },
+      { id: 7, name: 'Arco di Riccardo', short: 'Arco Riccardo', title: "Trova — L'Alabarda di Trieste", text: "Nei dintorni dell'Arco di Riccardo e della Città Vecchia trovate lo stemma dell'Alabarda (simbolo di Trieste) e inviate una foto con la squadra visibile." },
+      { id: 8, name: 'Museo Comunità Ebraica (Via del Monte)', short: 'Via del Monte', title: 'Prova Fisica — In equilibrio', text: 'Riprendete almeno 2 membri della squadra che rimangono in equilibrio su un piede per 2 minuti. Possono provare tutti allo stesso tempo ma almeno 2 membri devono riuscire a completare la sfida.' },
+      { id: 9, name: 'Acquario Marino (Molo Pescheria)', short: 'Acquario', title: 'Indovinello', text: "«Vivere a Trieste sarebbe un ardimento perché il mio cruccio è il riscaldamento; se la bora a Goretti soffiasse forte, per le bollette sentirei vicina la morte. Chi sono?»\n\nInviate la risposta con un breve video davanti all'Acquario Marino." },
+      { id: 10, name: 'Chiesa San Nicolò dei Greci', short: 'San Nicolò', title: 'Trova — Sulle tracce di Joyce', text: 'Trovate un riferimento a James Joyce sui muri esterni della chiesa e inviate una foto conlla squadra visibile.' },
+      { id: 11, name: 'Largo Riborgo (Corso Italia)', short: 'Largo Riborgo', title: 'Video — Spot arredo urbano', text: 'Scegliete un oggetto di arredo urbano del largo o del corso (panchina, lampione, fontanella o cestino) e inviate un video spot di 30 secondi vendendolo come pezzo di design di lusso.' },
+      { id: 12, name: 'Museo Revoltella (Via Diaz)', short: 'Revoltella', title: 'Prova Fisica — Sedia al muro', text: 'Riprendete almeno un membro della squadra che rimane in squat isometrico (sedia al muro) per 90 secondi. Possono provare tutti allo stesso tempo ma almeno un membro deve riuscire a completare la sfida.' },
+      { id: 13, isStart: true, name: "Piazza Unità d'Italia", short: 'P.zza Unità ★', title: 'START — Prova Iniziale al Via', text: 'Osservate la Fontana dei Quattro Continenti davanti al Municipio: quale dei 5 continenti abitati manca? Inviate un breve video in cui mimate una caratteristica del continente mancante.' },
+      { id: 14, name: 'Piazza della Repubblica (Palazzo RAS)', short: 'Repubblica', title: 'Speciale — Auguri a Don Pino', text: 'Chiedete gentilmente a un passante (con il suo consenso) di augurare «Buon Anno Don Pino!» e inviate un video di 5 secondi in cui sia visibile tutta la squadra.' },
+      { id: 15, name: 'Basilica di San Silvestro', short: 'S. Silvestro', title: 'Indovinello', text: '«Mi piace indossare il capello, tra i miei colleghi mi ritengo il più bello. Di filosofi ne conosco a fiotti, sono …»\n\nInviate la risposta con un breve video davanti alla Basilica di San Silvestro.' },
+      { id: 16, name: 'Galleria Tergesteo', short: 'Tergesteo', title: 'Prova Fisica — Bottle Flip', text: 'Riprendete 2 bottle flip consecutive (in un unico video senza tagli) davanti o dentro la galleria.' },
+      { id: 17, name: 'Tempio di San Spiridione', short: 'S. Spiridione', title: 'Indovinello', text: '«Sulla Bibbia sono molto preparato, anche se da qualcuno non vengo molto ascoltato… che cultura che si perde! Ho il nome di un sempreverde. Chi sono?»\n\nInviate la risposta con un breve video davanti al Tempio di San Spiridione.' },
+      { id: 18, name: 'Chiesa di Santa Maria Maggiore', short: 'S.M. Maggiore', title: 'Video — Presepe vivente', text: 'Davanti alla chiesa, mettete in scena un presepe vivente con tutta la squadra (assegnando tutti i ruoli!) e inviate un breve video.' },
+      { id: 19, name: 'Teatro Romano', short: 'Teatro Rom.', title: 'Foto — Parola con il corpo', text: 'Davanti al Teatro Romano, componete la parola «SOFFIO» con i vostri corpi e inviate una foto di squadra.' },
+      { id: 20, name: 'Piazza Attilio Hortis', short: 'P.zza Hortis', title: 'Video — Sfida silenziosa della Biblioteca', text: 'Davanti alla Biblioteca Civica, mimate il titolo di un libro in silenzio affinché la giuria lo indovini e inviate un breve video.' },
+      { id: 21, name: 'Piazza Cavana', short: 'P.zza Cavana', title: 'Video — Slogan di Cavana', text: "Davanti a un'insegna storica di Piazza Cavana, inventate uno slogan per il negozio (es. «Sushi Yo, oggi mangio un bel po'!») e inviate un breve video di tutta la squadra mentre lo espone." },
+      { id: 22, name: 'Piazza della Borsa', short: 'P.zza Borsa', title: 'Trova — Lettura col poeta', text: 'Trovate la statua di un famoso poeta in Piazza della Borsa e inviate una foto di squadra mentre fate finta di leggere un libro insieme a lui.' },
+      { id: 23, name: 'Chiesa della Beata Vergine del Soccorso', short: 'B.V. Soccorso', title: 'Indovinello', text: '«A tanti di voi son stato spesso affianco, da tempo in capo son bello bianco, di solito in gita sto in fondo, tanto che a volte con altri gruppi mi confondo. Chi sono?»\n\nInviate la risposta con un breve video davanti alla Chiesa della Beata Vergine del Soccorso.' },
+      { id: 24, name: 'Inizio Molo Audace — Scala Reale', short: 'Molo Audace', title: 'Foto — Bora sul Molo', text: 'Raggiungete la Rosa dei Venti in fondo al Molo Audace e inviate una foto di squadra simulando che soffi una forte bora.' },
+      { id: 25, name: 'Ponte Rosso (Statua di James Joyce)', short: 'Ponte Rosso', title: 'Prova Fisica —Staffetta', text: 'Tutti i membri della squadra devono attraversare il ponte da lampione a lampione e tornare in dietro uno alla volta. Testimoniate con un video.' }
+    ];
+
+    function cloneDefaults() {
+      return JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+    }
+
+    function createEmptyTeamState() {
+      return {
+        startRank: 0,
+        latePenaltyPts: 0, // step di 1 punto (0, 1, 2, 3...) -> sottratto dal totale
+        cells: {}
+      };
+    }
+
+    function createInitialState() {
+      const teams = {};
+      for (const t of DEFAULT_TEAM_META) teams[t.id] = createEmptyTeamState();
+      return {
+        activeTeamId: 'bora',
+        activeTab: 'tabellone',
+        showDetails: false,
+        settings: cloneDefaults(),
+        timerSecondsLeft: DEFAULT_SETTINGS.durationMin * 60,
+        teams
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('bingo_trieste_giudici_v12');
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        const base = createInitialState();
+        base.activeTeamId = parsed.activeTeamId || 'bora';
+        base.activeTab = parsed.activeTab || 'tabellone';
+        base.showDetails = !!parsed.showDetails;
+        if (parsed.settings) {
+          base.settings = {
+            ...cloneDefaults(),
+            ...parsed.settings,
+            teamNames: { ...DEFAULT_SETTINGS.teamNames, ...(parsed.settings.teamNames || {}) },
+            startPoints: Array.isArray(parsed.settings.startPoints) && parsed.settings.startPoints.length === 4
+              ? parsed.settings.startPoints.map(Number)
+              : DEFAULT_SETTINGS.startPoints.slice(),
+            x2Ids: Array.isArray(parsed.settings.x2Ids) ? parsed.settings.x2Ids.map(Number) : DEFAULT_SETTINGS.x2Ids.slice()
+          };
+        }
+        if (typeof parsed.timerSecondsLeft === 'number') base.timerSecondsLeft = parsed.timerSecondsLeft;
+        for (const t of DEFAULT_TEAM_META) {
+          if (parsed.teams && parsed.teams[t.id]) {
+            const pt = parsed.teams[t.id];
+            const migratedLate = typeof pt.latePenaltyPts === 'number'
+              ? pt.latePenaltyPts
+              : (Number(pt.lateBlocks) || 0) * 5;
+            base.teams[t.id] = {
+              startRank: Number(pt.startRank) || 0,
+              latePenaltyPts: Math.max(0, migratedLate),
+              cells: pt.cells || {}
+            };
+          }
+        }
+        return base;
+      } catch {
+        return createInitialState();
+      }
+    }
+
+    let state = loadState();
+    let timerInterval = null;
+    let modalCtx = { teamId: null, stopId: null };
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getTeamName(teamId) {
+      return (state.settings.teamNames && state.settings.teamNames[teamId]) || teamId;
+    }
+
+    function isStop2x(stopId) {
+      return stopId !== 13 && state.settings.x2Ids.includes(stopId);
+    }
+
+    function getStartPtsForRank(rank) {
+      if (rank < 1 || rank > 4) return 0;
+      return Number(state.settings.startPoints[rank - 1]) || 0;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById('toast-box');
+      box.textContent = msg;
+      box.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => box.classList.add('hidden'), 2200);
+    }
+
+    function getCell(teamId, stopId) {
+      return state.teams[teamId].cells[stopId] || { done: false, quality: 0, time: null, note: '' };
+    }
+
+    function isStopDone(teamId, stopId) {
+      if (stopId === 13) return state.teams[teamId].startRank > 0;
+      return !!getCell(teamId, stopId).done;
+    }
+
+    function computeTeamScore(teamId) {
+      const cfg = state.settings;
+      const t = state.teams[teamId];
+      const doneIds = new Set();
+      let basePts = 0, x2Pts = 0, baseCount = 0, x2Count = 0, qualityPts = 0;
+      let lastTime = null;
+
+      const startPts = getStartPtsForRank(t.startRank);
+      if (t.startRank > 0) {
+        doneIds.add(13);
+        const c13 = getCell(teamId, 13);
+        qualityPts += Number(c13.quality) || 0;
+        if (c13.time && (!lastTime || c13.time > lastTime)) lastTime = c13.time;
+      }
+
+      for (const s of STOPS) {
+        if (s.isStart) continue;
+        const c = getCell(teamId, s.id);
+        if (c.done) {
+          doneIds.add(s.id);
+          if (isStop2x(s.id)) { x2Pts += Number(cfg.x2Pts); x2Count++; }
+          else { basePts += Number(cfg.basePts); baseCount++; }
+          qualityPts += Number(c.quality) || 0;
+          if (c.time && (!lastTime || c.time > lastTime)) lastTime = c.time;
+        }
+      }
+
+      const completedLines = [];
+      const cinquinaStopIds = new Set();
+      for (const line of BINGO_LINES) {
+        if (line.ids.every((id) => doneIds.has(id))) {
+          completedLines.push(line);
+          line.ids.forEach((id) => cinquinaStopIds.add(id));
+        }
+      }
+      const cinquinaPts = completedLines.length * Number(cfg.cinquinaPts);
+
+      let eligibleForBonus = 0;
+      for (const id of doneIds) {
+        if (!cfg.excludeCinquinaFromBonus || !cinquinaStopIds.has(id)) eligibleForBonus++;
+      }
+      const everyN = Math.max(1, Number(cfg.bonusEvery) || 3);
+      const bonus3Count = Math.floor(eligibleForBonus / everyN);
+      const bonus3Pts = bonus3Count * Number(cfg.bonusPts);
+
+      const latePenalty = -(Math.max(0, Number(t.latePenaltyPts) || 0));
+      const total = startPts + basePts + x2Pts + cinquinaPts + bonus3Pts + qualityPts + latePenalty;
+
+      return {
+        teamId, total, startPts, startRank: t.startRank,
+        basePts, baseCount, x2Pts, x2Count,
+        cinquinaCount: completedLines.length, cinquinaPts, cinquinaStopIds,
+        totalDoneCount: doneIds.size, eligibleForBonus,
+        bonus3Count, bonus3Pts, qualityPts, latePenalty, lastTime
+      };
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '—';
+      return new Date(iso).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function fmtSigned(n) {
+      return n > 0 ? `+${n}` : `${n}`;
+    }
+
+    // --- TIMER ---
+    function renderTimer() {
+      const sec = Math.max(0, state.timerSecondsLeft);
+      const mm = Math.floor(sec / 60);
+      const ss = sec % 60;
+      document.getElementById('timer-display').textContent = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+
+      const badge = document.getElementById('timer-alert-badge');
+      if (sec === 0) {
+        badge.className = 'text-[9px] font-extrabold text-rose-300 animate-pulse';
+        badge.textContent = 'STOP!';
+      } else if (sec <= 5 * 60) {
+        badge.className = 'text-[9px] font-extrabold text-rose-300';
+        badge.textContent = '-5 min';
+      } else if (sec <= 15 * 60) {
+        badge.className = 'text-[9px] font-extrabold text-amber-300';
+        badge.textContent = '-15 min';
+      } else {
+        badge.className = 'hidden';
+      }
+
+      const btn = document.getElementById('btn-timer-toggle');
+      btn.textContent = timerInterval ? '⏸' : '▶';
+      btn.className = `px-2.5 py-1.5 rounded-lg text-white text-[11px] font-extrabold transition ${
+        timerInterval ? 'bg-amber-500 hover:bg-amber-600' : 'bg-emerald-500 hover:bg-emerald-600'
+      }`;
+    }
+
+    function toggleTimer() {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        renderTimer();
+        saveState();
+        return;
+      }
+      timerInterval = setInterval(() => {
+        if (state.timerSecondsLeft > 0) {
+          state.timerSecondsLeft--;
+          if (state.timerSecondsLeft === 15 * 60) showToast('⏰ Mancano 15 min: avvisa su WhatsApp!');
+          if (state.timerSecondsLeft === 5 * 60) showToast('⏰ Mancano 5 min: ultimo richiamo!');
+          if (state.timerSecondsLeft === 0) {
+            showToast('🏁 TEMPO SCADUTO! STOP!');
+            clearInterval(timerInterval);
+            timerInterval = null;
+          }
+          renderTimer();
+          saveState();
+        }
+      }, 1000);
+      renderTimer();
+    }
+
+    // --- SCOREBOARD 2x2 COMPATTA ---
+    function renderScoreboard() {
+      const scores = DEFAULT_TEAM_META.map((t) => ({ team: t, sc: computeTeamScore(t.id) }));
+      const ranked = scores.slice().sort((a, b) => {
+        if (b.sc.total !== a.sc.total) return b.sc.total - a.sc.total;
+        if (!a.sc.lastTime && !b.sc.lastTime) return 0;
+        if (!a.sc.lastTime) return 1;
+        if (!b.sc.lastTime) return -1;
+        return a.sc.lastTime.localeCompare(b.sc.lastTime);
+      });
+      const rankMap = {};
+      ranked.forEach((item, idx) => { rankMap[item.team.id] = idx + 1; });
+
+      const grid = document.getElementById('scoreboard-grid');
+      grid.innerHTML = '';
+      for (const { team, sc } of scores) {
+        const active = team.id === state.activeTeamId;
+        const name = getTeamName(team.id);
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `text-left rounded-xl px-2.5 py-1.5 border-2 transition ${
+          active ? `${team.border} ${team.light} shadow-sm` : 'border-slate-200 bg-white hover:border-slate-300'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full ${team.bg} shrink-0"></span>
+              <span class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">${name}</span>
+              <span class="text-[10px] font-bold px-1 rounded bg-slate-100 text-slate-600">${rankMap[team.id]}ª</span>
+            </div>
+            <div class="text-lg sm:text-xl font-extrabold ${team.text} leading-none shrink-0">${sc.total}</div>
+          </div>
+          <div class="mt-1 flex items-center justify-between text-[10px] font-semibold text-slate-500">
+            <span>${sc.totalDoneCount}/25 • ${sc.cinquinaCount} cin.</span>
+            <span>${sc.qualityPts !== 0 ? `Q ${fmtSigned(sc.qualityPts)}` : ''}${sc.latePenalty < 0 ? ` <strong class="text-rose-600">${sc.latePenalty}</strong>` : ''}</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          state.activeTeamId = team.id;
+          saveState();
+          renderAll();
+        });
+        grid.appendChild(card);
+      }
+    }
+
+    // --- TAB 1: TABELLONE 5x5 ---
+    function renderTeamTab() {
+      const team = DEFAULT_TEAM_META.find((t) => t.id === state.activeTeamId);
+      const tState = state.teams[team.id];
+      const sc = computeTeamScore(team.id);
+      const cfg = state.settings;
+
+      // Dropdown Via #13 dinamico
+      const startSel = document.getElementById('start-rank-select');
+      startSel.innerHTML = `
+        <option value="0">No (0 pt)</option>
+        <option value="1">1ª (+${cfg.startPoints[0]})</option>
+        <option value="2">2ª (+${cfg.startPoints[1]})</option>
+        <option value="3">3ª (+${cfg.startPoints[2]})</option>
+        <option value="4">4ª (+${cfg.startPoints[3]})</option>
+      `;
+      startSel.value = String(tState.startRank);
+
+      // Penalità ritardo (step 1)
+      document.getElementById('late-penalty-label').textContent = tState.latePenaltyPts > 0 ? `-${tState.latePenaltyPts} pt` : '0 pt';
+
+      // Breakdown collassabile
+      const bd = document.getElementById('active-team-breakdown');
+      bd.classList.toggle('hidden', !state.showDetails);
+      document.getElementById('btn-toggle-details').textContent = state.showDetails ? 'Dettagli ▴' : 'Dettagli ▾';
+      bd.innerHTML = `
+        <span>Via: <strong>+${sc.startPts}</strong></span>
+        <span>Base (${sc.baseCount}): <strong>+${sc.basePts}</strong></span>
+        <span>2× (${sc.x2Count}): <strong>+${sc.x2Pts}</strong></span>
+        <span>Cinquine (${sc.cinquinaCount}): <strong>+${sc.cinquinaPts}</strong></span>
+        <span>Bonus ${cfg.bonusEvery}p (${sc.eligibleForBonus}): <strong>+${sc.bonus3Pts}</strong></span>
+        <span>Qualità: <strong>${fmtSigned(sc.qualityPts)}</strong></span>
+        <span>Ritardo: <strong>${sc.latePenalty}</strong></span>
+        <span>Ultima: <strong>${fmtTime(sc.lastTime)}</strong></span>
+      `;
+
+      // Griglia 5x5 compatta
+      const grid = document.getElementById('bingo-grid');
+      grid.innerHTML = '';
+      for (const s of STOPS) {
+        const done = isStopDone(team.id, s.id);
+        const cell = getCell(team.id, s.id);
+        const inCinquina = sc.cinquinaStopIds.has(s.id);
+        const is2x = isStop2x(s.id);
+        const q = Number(cell.quality) || 0;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `rounded-xl p-1.5 sm:p-2 text-left border-2 transition min-h-[62px] sm:min-h-[78px] flex flex-col justify-between active:scale-95 ${
+          done
+            ? (inCinquina ? 'bg-amber-50 border-amber-500 cell-cinquina' : 'bg-emerald-50 border-emerald-500')
+            : (s.isStart ? 'bg-amber-50/40 border-amber-300' : (is2x ? 'bg-purple-50/60 border-purple-200' : 'bg-white border-slate-200'))
+        }`;
+
+        btn.innerHTML = `
+          <div class="flex items-center justify-between gap-0.5 leading-none">
+            <span class="text-[10px] sm:text-[11px] font-extrabold ${s.isStart ? 'text-amber-700' : 'text-slate-600'}">${s.isStart ? '★13' : '#' + s.id}</span>
+            <div class="flex items-center gap-0.5">
+              ${is2x ? '<span class="px-1 py-0.5 rounded bg-purple-600 text-white text-[9px] font-extrabold leading-none">2×</span>' : ''}
+              ${done ? '<span class="text-[10px] sm:text-xs leading-none">✅</span>' : ''}
+            </div>
+          </div>
+          <div class="text-[10px] sm:text-xs font-bold text-slate-900 leading-tight line-clamp-2 my-0.5">${s.short}</div>
+          <div class="flex items-center justify-between text-[9px] sm:text-[10px] leading-none">
+            <span class="text-slate-500 font-semibold">${s.isStart ? (tState.startRank ? `${tState.startRank}ª` : 'Via') : (is2x ? '+' + cfg.x2Pts : '+' + cfg.basePts)}</span>
+            ${done && q !== 0 ? `<span class="px-1 py-0.5 rounded font-extrabold ${q > 0 ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}">${fmtSigned(q)}</span>` : ''}
+          </div>
+        `;
+        btn.addEventListener('click', () => openEvalModal(team.id, s.id));
+        grid.appendChild(btn);
+      }
+    }
+
+    // --- TAB 2: MATRICE ---
+    function renderMatrixTab() {
+      const wrap = document.getElementById('four-mini-boards');
+      wrap.innerHTML = '';
+      for (const t of DEFAULT_TEAM_META) {
+        const sc = computeTeamScore(t.id);
+        const box = document.createElement('div');
+        box.className = 'bg-white rounded-xl border border-slate-200 p-2 shadow-sm space-y-1.5';
+        let cellsHtml = '';
+        for (const s of STOPS) {
+          const done = isStopDone(t.id, s.id);
+          const inC = sc.cinquinaStopIds.has(s.id);
+          const is2x = isStop2x(s.id);
+          cellsHtml += `<button type="button" data-team="${t.id}" data-stop="${s.id}" class="mini-cell h-6 rounded text-[9px] font-extrabold border ${
+            done
+              ? (inC ? 'bg-amber-400 text-slate-900 border-amber-600' : `${t.bg} text-white border-transparent`)
+              : (is2x ? 'bg-purple-50 text-purple-800 border-purple-200' : 'bg-slate-50 text-slate-500 border-slate-200')
+          }">${s.isStart ? '★' : s.id}</button>`;
+        }
+        box.innerHTML = `
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-extrabold ${t.text} truncate">${getTeamName(t.id)}</span>
+            <span class="font-extrabold text-slate-800 shrink-0">${sc.total}pt</span>
+          </div>
+          <div class="mini-5x5">${cellsHtml}</div>
+        `;
+        box.querySelectorAll('.mini-cell').forEach((b) => {
+          b.addEventListener('click', () => openEvalModal(b.dataset.team, Number(b.dataset.stop)));
+        });
+        wrap.appendChild(box);
+      }
+
+      document.getElementById('matrix-head-row').innerHTML = `
+        <th class="p-2 w-10 text-center">#</th>
+        <th class="p-2">Luogo</th>
+        ${DEFAULT_TEAM_META.map((t) => `<th class="p-2 text-center ${t.text}">${getTeamName(t.id)}</th>`).join('')}
+      `;
+
+      const tbody = document.getElementById('matrix-tbody');
+      tbody.innerHTML = '';
+      for (const s of STOPS) {
+        const is2x = isStop2x(s.id);
+        const tr = document.createElement('tr');
+        tr.className = s.isStart ? 'bg-amber-50/50' : (is2x ? 'bg-purple-50/30' : '');
+        let teamCells = '';
+        for (const t of DEFAULT_TEAM_META) {
+          const done = isStopDone(t.id, s.id);
+          const c = getCell(t.id, s.id);
+          const q = Number(c.quality) || 0;
+          const label = !done
+            ? '<span class="text-slate-300">—</span>'
+            : `<span class="font-extrabold text-emerald-700">✅</span>${q !== 0 ? ` <span class="font-extrabold ${q > 0 ? 'text-emerald-700' : 'text-rose-600'}">${fmtSigned(q)}</span>` : ''}`;
+          teamCells += `<td class="p-1.5 text-center"><button type="button" data-team="${t.id}" data-stop="${s.id}" class="mat-btn w-full py-1 rounded hover:bg-slate-100">${label}</button></td>`;
+        }
+        tr.innerHTML = `
+          <td class="p-1.5 text-center font-extrabold text-slate-700">${s.isStart ? '★13' : s.id}</td>
+          <td class="p-1.5 font-bold text-slate-900">${s.short} ${is2x ? '<span class="px-1 py-0.5 rounded bg-purple-600 text-white text-[9px] font-extrabold">2×</span>' : ''}</td>
+          ${teamCells}
+        `;
+        tr.querySelectorAll('.mat-btn').forEach((b) => {
+          b.addEventListener('click', () => openEvalModal(b.dataset.team, Number(b.dataset.stop)));
+        });
+        tbody.appendChild(tr);
+      }
+    }
+
+    // --- TAB 3: LOG & REGOLE ---
+    function renderLogTab() {
+      const cfg = state.settings;
+      const entries = [];
+      for (const t of DEFAULT_TEAM_META) {
+        for (const s of STOPS) {
+          if (!isStopDone(t.id, s.id)) continue;
+          const c = getCell(t.id, s.id);
+          entries.push({ team: t, stop: s, time: c.time || '', quality: Number(c.quality) || 0, note: c.note || '', startRank: s.isStart ? state.teams[t.id].startRank : 0 });
+        }
+      }
+      entries.sort((a, b) => (b.time || '').localeCompare(a.time || ''));
+      const list = document.getElementById('log-list');
+      list.innerHTML = entries.length === 0
+        ? '<div class="py-6 text-center text-slate-400">Nessuna prova ancora validata.</div>'
+        : entries.map((e) => `
+            <div class="py-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap min-w-0">
+                <span class="px-2 py-0.5 rounded-full text-white text-[10px] font-extrabold ${e.team.bg}">${getTeamName(e.team.id)}</span>
+                <span class="font-bold text-slate-900">#${e.stop.id} ${e.stop.short}</span>
+                ${e.quality !== 0 ? `<span class="font-extrabold ${e.quality > 0 ? 'text-emerald-700' : 'text-rose-600'}">Q ${fmtSigned(e.quality)}</span>` : ''}
+                ${e.note ? `<span class="text-slate-400 italic truncate">— ${e.note}</span>` : ''}
+              </div>
+              <span class="font-mono text-[11px] text-slate-500 shrink-0">${fmtTime(e.time)}</span>
+            </div>
+          `).join('');
+
+      document.getElementById('rules-summary-list').innerHTML = `
+        <li><strong>Durata:</strong> ${cfg.durationMin} min • Via #13: ${cfg.startPoints.join(' / ')} pt.</li>
+        <li><strong>Base / 2×:</strong> +${cfg.basePts} pt • <span class="px-1 rounded bg-purple-600 text-white font-bold text-[10px]">2×</span> +${cfg.x2Pts} pt (${cfg.x2Ids.map((id) => '#' + id).join(', ') || 'nessuna'}).</li>
+        <li><strong>Cinquina:</strong> +${cfg.cinquinaPts} pt • <strong>Bonus ogni ${cfg.bonusEvery} prove:</strong> +${cfg.bonusPts} pt ${cfg.excludeCinquinaFromBonus ? '(escluse caselle in cinquina)' : '(tutte le prove)'}.</li>
+        <li><strong>Qualità Giuria:</strong> da -${cfg.qualityMax} a +${cfg.qualityMax} pt • <strong>Ritardo:</strong> regolabile a step di 1 pt.</li>
+        <li><strong>Squadra intera:</strong> visibile in foto/video (escluso chi riprende).</li>
+        <li><strong>Spareggio:</strong> orario dell'ultima prova valida.</li>
+      `;
+    }
+
+    // --- TAB 4: IMPOSTAZIONI ---
+    function renderSettingsTab() {
+      const cfg = state.settings;
+      const tGrid = document.getElementById('settings-teams-grid');
+      tGrid.innerHTML = DEFAULT_TEAM_META.map((t) => `
+        <div>
+          <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 mb-1">
+            <span class="w-2.5 h-2.5 rounded-full ${t.bg}"></span> Squadra (${t.defaultName})
+          </label>
+          <input data-team-name="${t.id}" type="text" value="${getTeamName(t.id)}" class="cfg-team-input w-full border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-bold" />
+        </div>
+      `).join('');
+      tGrid.querySelectorAll('.cfg-team-input').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          state.settings.teamNames[inp.dataset.teamName] = inp.value.trim() || inp.dataset.teamName;
+          saveState();
+          renderScoreboard();
+          renderMatrixTab();
+        });
+      });
+
+      document.getElementById('cfg-duration').value = cfg.durationMin;
+      document.getElementById('cfg-base-pts').value = cfg.basePts;
+      document.getElementById('cfg-2x-pts').value = cfg.x2Pts;
+      document.getElementById('cfg-cinquina-pts').value = cfg.cinquinaPts;
+      document.getElementById('cfg-bonus-every').value = cfg.bonusEvery;
+      document.getElementById('cfg-bonus-pts').value = cfg.bonusPts;
+      document.getElementById('cfg-quality-max').value = cfg.qualityMax;
+      document.getElementById('cfg-exclude-cinquina-bonus').checked = !!cfg.excludeCinquinaFromBonus;
+      [0, 1, 2, 3].forEach((i) => {
+        document.getElementById(`cfg-start-${i + 1}`).value = cfg.startPoints[i];
+      });
+
+      document.getElementById('settings-2x-count').textContent = `${cfg.x2Ids.length} attive (${cfg.x2Ids.slice().sort((a, b) => a - b).map((id) => '#' + id).join(', ') || 'nessuna'})`;
+      const x2Grid = document.getElementById('settings-2x-grid');
+      x2Grid.innerHTML = '';
+      for (const s of STOPS) {
+        const is2x = isStop2x(s.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = !!s.isStart;
+        btn.className = `rounded-lg p-1.5 text-left border-2 transition min-h-[48px] flex flex-col justify-between ${
+          s.isStart
+            ? 'bg-amber-50 border-amber-300 opacity-75 cursor-not-allowed'
+            : (is2x ? 'bg-purple-600 text-white border-purple-700 shadow-sm' : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-purple-400')
+        }`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between text-[10px] font-extrabold leading-none">
+            <span>${s.isStart ? '★13' : '#' + s.id}</span>
+            <span>${is2x ? '2×' : ''}</span>
+          </div>
+          <div class="text-[10px] font-semibold truncate">${s.short}</div>
+        `;
+        if (!s.isStart) {
+          btn.addEventListener('click', () => {
+            const idx = state.settings.x2Ids.indexOf(s.id);
+            if (idx >= 0) state.settings.x2Ids.splice(idx, 1);
+            else state.settings.x2Ids.push(s.id);
+            saveState();
+            renderAll();
+          });
+        }
+        x2Grid.appendChild(btn);
+      }
+    }
+
+    function renderTabs() {
+      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.add('hidden'));
+      document.getElementById(`tab-${state.activeTab}`)?.classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        const active = b.dataset.tab === state.activeTab;
+        b.className = `tab-btn py-1.5 rounded-lg text-xs font-extrabold text-center transition ${
+          active ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'
+        }`;
+      });
+    }
+
+    function renderAll() {
+      renderTimer();
+      renderScoreboard();
+      renderTabs();
+      renderTeamTab();
+      renderMatrixTab();
+      renderLogTab();
+      renderSettingsTab();
+    }
+
+    // --- MODAL VALUTAZIONE ---
+    function openEvalModal(teamId, stopId) {
+      modalCtx = { teamId, stopId };
+      renderEvalModal();
+      document.getElementById('eval-modal').classList.remove('hidden');
+    }
+
+    function closeEvalModal() {
+      const { teamId, stopId } = modalCtx;
+      if (teamId && stopId) {
+        const noteVal = document.getElementById('modal-note').value.trim();
+        const t = state.teams[teamId];
+        if (!t.cells[stopId]) t.cells[stopId] = { done: false, quality: 0, time: null, note: '' };
+        t.cells[stopId].note = noteVal;
+        saveState();
+        renderAll();
+      }
+      document.getElementById('eval-modal').classList.add('hidden');
+    }
+
+    function renderEvalModal() {
+      const { teamId, stopId } = modalCtx;
+      const team = DEFAULT_TEAM_META.find((t) => t.id === teamId);
+      const s = STOPS.find((st) => st.id === stopId);
+      const tState = state.teams[teamId];
+      const cell = getCell(teamId, stopId);
+      const done = isStopDone(teamId, stopId);
+      const is2x = isStop2x(stopId);
+      const cfg = state.settings;
+      const q = Number(cell.quality) || 0;
+
+      const tb = document.getElementById('modal-team-badge');
+      tb.className = `text-[11px] font-extrabold px-2 py-0.5 rounded-full text-white ${team.bg}`;
+      tb.textContent = getTeamName(team.id);
+      document.getElementById('modal-stop-num').textContent = s.isStart ? '★ #13 AL VIA' : `Tappa #${s.id}`;
+      const x2b = document.getElementById('modal-2x-badge');
+      x2b.textContent = `2× (+${cfg.x2Pts} pt)`;
+      x2b.classList.toggle('hidden', !is2x);
+      document.getElementById('modal-place').textContent = s.name;
+      document.getElementById('modal-ch-title').textContent = s.title;
+      document.getElementById('modal-ch-text').textContent = s.text;
+      document.getElementById('modal-note').value = cell.note || '';
+
+      document.getElementById('modal-standard-toggle').classList.toggle('hidden', !!s.isStart);
+      document.getElementById('modal-start-rank-wrap').classList.toggle('hidden', !s.isStart);
+
+      if (s.isStart) {
+        const btns = document.getElementById('modal-start-rank-btns');
+        btns.innerHTML = '';
+        [0, 1, 2, 3, 4].forEach((rk) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          const sel = tState.startRank === rk;
+          b.className = `py-2 rounded-lg text-[11px] font-extrabold border transition ${
+            sel ? 'bg-amber-500 text-white border-amber-600' : 'bg-white text-slate-700 border-amber-200'
+          }`;
+          b.textContent = rk === 0 ? 'No' : `${rk}ª (+${getStartPtsForRank(rk)})`;
+          b.addEventListener('click', () => {
+            tState.startRank = rk;
+            if (!tState.cells[13]) tState.cells[13] = { done: false, quality: 0, time: null, note: '' };
+            tState.cells[13].done = rk > 0;
+            tState.cells[13].time = rk > 0 ? (tState.cells[13].time || new Date().toISOString()) : null;
+            saveState();
+            renderEvalModal();
+            renderAll();
+          });
+          btns.appendChild(b);
+        });
+      } else {
+        document.getElementById('modal-time-info').textContent = done ? `Validata alle ${fmtTime(cell.time)}` : 'Non ancora validata';
+        const toggleBtn = document.getElementById('btn-modal-toggle-valid');
+        toggleBtn.textContent = done ? '✅ Validata (Annulla)' : 'Valida Prova ✅';
+        toggleBtn.className = `px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${
+          done ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-indigo-600 hover:bg-indigo-700 text-white'
+        }`;
+      }
+
+      const qb = document.getElementById('modal-quality-badge');
+      qb.textContent = `${fmtSigned(q)} pt`;
+      qb.className = `text-xs font-extrabold px-2 py-0.5 rounded-lg ${
+        q > 0 ? 'bg-emerald-100 text-emerald-800' : (q < 0 ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700')
+      }`;
+
+      const qMax = Math.max(1, Math.min(10, Number(cfg.qualityMax) || 5));
+      const pills = document.getElementById('modal-quality-pills');
+      pills.innerHTML = '';
+      for (let v = -qMax; v <= qMax; v++) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        const sel = q === v;
+        b.className = `py-2 rounded-lg text-xs font-extrabold border transition active:scale-95 ${
+          sel
+            ? (v > 0 ? 'bg-emerald-600 text-white border-emerald-700' : (v < 0 ? 'bg-rose-600 text-white border-rose-700' : 'bg-slate-800 text-white border-slate-900'))
+            : 'bg-white text-slate-700 border-slate-200 hover:border-slate-400'
+        }`;
+        b.textContent = fmtSigned(v);
+        b.addEventListener('click', () => {
+          if (!tState.cells[stopId]) tState.cells[stopId] = { done: false, quality: 0, time: null, note: '' };
+          tState.cells[stopId].quality = v;
+          if (!s.isStart && !tState.cells[stopId].done) {
+            tState.cells[stopId].done = true;
+            tState.cells[stopId].time = new Date().toISOString();
+          }
+          saveState();
+          renderEvalModal();
+          renderAll();
+        });
+        pills.appendChild(b);
+      }
+    }
+
+    // --- EVENTI UI ---
+    document.querySelectorAll('.tab-btn').forEach((b) => {
+      b.addEventListener('click', () => {
+        state.activeTab = b.dataset.tab;
+        saveState();
+        renderTabs();
+      });
+    });
+
+    document.getElementById('btn-toggle-details').addEventListener('click', () => {
+      state.showDetails = !state.showDetails;
+      saveState();
+      renderTeamTab();
+    });
+
+    document.getElementById('start-rank-select').addEventListener('change', (e) => {
+      const rk = Number(e.target.value) || 0;
+      const t = state.teams[state.activeTeamId];
+      t.startRank = rk;
+      if (!t.cells[13]) t.cells[13] = { done: false, quality: 0, time: null, note: '' };
+      t.cells[13].done = rk > 0;
+      t.cells[13].time = rk > 0 ? (t.cells[13].time || new Date().toISOString()) : null;
+      saveState();
+      renderAll();
+    });
+
+    // Step di 1 punto per penalità ritardo!
+    document.getElementById('btn-late-plus').addEventListener('click', () => {
+      state.teams[state.activeTeamId].latePenaltyPts++;
+      saveState();
+      renderAll();
+    });
+    document.getElementById('btn-late-minus').addEventListener('click', () => {
+      const t = state.teams[state.activeTeamId];
+      if (t.latePenaltyPts > 0) t.latePenaltyPts--;
+      saveState();
+      renderAll();
+    });
+
+    // Impostazioni live
+    const bindNum = (id, key, min = -999, max = 999) => {
+      document.getElementById(id).addEventListener('change', (e) => {
+        const val = Math.max(min, Math.min(max, Number(e.target.value) || 0));
+        state.settings[key] = val;
+        saveState();
+        renderAll();
+      });
+    };
+    bindNum('cfg-base-pts', 'basePts', 0, 100);
+    bindNum('cfg-2x-pts', 'x2Pts', 0, 200);
+    bindNum('cfg-cinquina-pts', 'cinquinaPts', 0, 200);
+    bindNum('cfg-bonus-every', 'bonusEvery', 1, 10);
+    bindNum('cfg-bonus-pts', 'bonusPts', 0, 100);
+    bindNum('cfg-quality-max', 'qualityMax', 1, 10);
+
+    document.getElementById('cfg-exclude-cinquina-bonus').addEventListener('change', (e) => {
+      state.settings.excludeCinquinaFromBonus = e.target.checked;
+      saveState();
+      renderAll();
+    });
+
+    [0, 1, 2, 3].forEach((i) => {
+      document.getElementById(`cfg-start-${i + 1}`).addEventListener('change', (e) => {
+        state.settings.startPoints[i] = Number(e.target.value) || 0;
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.getElementById('btn-apply-duration').addEventListener('click', () => {
+      const mins = Math.max(10, Math.min(240, Number(document.getElementById('cfg-duration').value) || 75));
+      state.settings.durationMin = mins;
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      state.timerSecondsLeft = mins * 60;
+      saveState();
+      renderAll();
+      showToast(`Timer impostato a ${mins} minuti`);
+    });
+
+    document.getElementById('btn-modal-toggle-valid').addEventListener('click', () => {
+      const { teamId, stopId } = modalCtx;
+      const t = state.teams[teamId];
+      if (!t.cells[stopId]) t.cells[stopId] = { done: false, quality: 0, time: null, note: '' };
+      const next = !t.cells[stopId].done;
+      t.cells[stopId].done = next;
+      t.cells[stopId].time = next ? new Date().toISOString() : null;
+      if (!next) t.cells[stopId].quality = 0;
+      saveState();
+      renderEvalModal();
+      renderAll();
+    });
+
+    document.getElementById('btn-copy-wa').addEventListener('click', async () => {
+      const { teamId, stopId } = modalCtx;
+      const s = STOPS.find((st) => st.id === stopId);
+      const t = state.teams[teamId];
+      const cell = getCell(teamId, stopId);
+      const is2x = isStop2x(stopId);
+      const basePts = s.isStart ? getStartPtsForRank(t.startRank) : (is2x ? state.settings.x2Pts : state.settings.basePts);
+      const q = Number(cell.quality) || 0;
+      const msg = `✅ ${getTeamName(teamId)} - #${s.id} ${s.short} VALIDATA (+${basePts} pt${is2x ? ' 2×' : ''}${q !== 0 ? ` | ${fmtSigned(q)} qualità` : ''})`;
+      try {
+        await navigator.clipboard.writeText(msg);
+        showToast('Copiato per WhatsApp!');
+      } catch {
+        prompt('Copia il messaggio WhatsApp:', msg);
+      }
+    });
+
+    document.getElementById('modal-close-x').addEventListener('click', closeEvalModal);
+    document.getElementById('modal-close-btn').addEventListener('click', closeEvalModal);
+    document.getElementById('eval-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'eval-modal') closeEvalModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('eval-modal').classList.contains('hidden')) closeEvalModal();
+    });
+
+    document.getElementById('btn-timer-toggle').addEventListener('click', toggleTimer);
+    document.getElementById('btn-timer-reset').addEventListener('click', () => {
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      state.timerSecondsLeft = state.settings.durationMin * 60;
+      saveState();
+      renderTimer();
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `bingo-trieste-punteggi-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')}.json`;
+      a.click();
+      showToast('Backup JSON esportato!');
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (parsed && parsed.teams) {
+            state = parsed;
+            saveState();
+            renderAll();
+            showToast('Backup importato!');
+          }
+        } catch {
+          alert('File JSON non valido.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btn-reset-settings').addEventListener('click', () => {
+      if (!confirm('Ripristinare tutte le impostazioni ai valori predefiniti?')) return;
+      state.settings = cloneDefaults();
+      if (!timerInterval) state.timerSecondsLeft = state.settings.durationMin * 60;
+      saveState();
+      renderAll();
+      showToast('Impostazioni ripristinate.');
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      if (!confirm('Vuoi davvero azzerare tutti i punteggi della partita?')) return;
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+      const savedSettings = state.settings;
+      state = createInitialState();
+      state.settings = savedSettings;
+      state.timerSecondsLeft = savedSettings.durationMin * 60;
+      saveState();
+      renderAll();
+      showToast('Punteggi azzerati (impostazioni mantenute).');
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
